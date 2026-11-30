@@ -4,20 +4,22 @@ intent: user wants specific keywords put on Adapty's keyword autopilot
 kind: procedural
 risk: writes-money
 requires: { cli: ">=0.34.0", subscription: true }
-uses: [asa keywords list, asa keyword-autopilot list, asa keyword-autopilot get, asa keyword-autopilot enroll, asa keyword-autopilot decisions, asa orgs list]
+uses: [asa keywords list, asa keyword-autopilot status, asa keyword-autopilot update, asa keyword-autopilot list, asa keyword-autopilot get, asa keyword-autopilot enroll, asa keyword-autopilot decisions, asa orgs list]
 time: ~25 min
 ---
 
 # Keyword autopilot launch
 
 Enroll keywords the readiness pass cleared, one at a time, each with the user's own target. Enrolling
-hands the bid of a real keyword to the autopilot, which can raise it step by step toward the cap,
-can lower it, and can pause the keyword in Apple Ads. Nothing here is deleted or undone.
+hands the bid of a real keyword to the autopilot. In dry run it only logs decisions; in Live it
+can raise the bid step by step toward the cap, lower it, and pause the keyword in Apple Ads. Nothing
+here is deleted or undone.
 
 ## Apply when
 
 - `autopilot-readiness.md` is done and the user supplied a target for every keyword to enroll.
 - The user names the keywords, the country of each, and who owns their bids from now on.
+- The user wants enrolled keywords moved from dry run to Live (the mode gate).
 
 ## Do not apply when
 
@@ -44,17 +46,23 @@ user edits by hand, until that is settled. Enroll an inactive keyword only with 
 
 ## The mode gate
 
-You cannot read whether the keyword autopilot is live or in dry run, and you cannot switch it.
-Treat every enrollment as live. Before the first enrollment, tell the user in plain words:
+Read `asa keyword-autopilot status` before the first enrollment. It shows `enabled`, `dry_run` (the
+stored choice), `mode` (the effective mode; it reads `dry_run` while the autopilot is off or
+`live_available` is false) and `live_available`. A company that never changed it is on and in dry run.
+Tell the user the mode in plain words and get an explicit yes before the first enrollment:
 
-- the autopilot may start changing the bid of each enrolled keyword at its next run, which can be
-  hours away: every keyword starts in `ramp`, where a live autopilot raises the bid step by step
-  toward the cap, and it may later cut the bid or pause a keyword that does not prove itself;
-- enrolling does not change the bid on the spot, and the autopilot counts only from the moment of
-  enrollment;
-- if they want to know the mode, they ask Adapty before the first enrollment, not after it.
+- in dry run an enrollment changes nothing in Apple Ads: decisions are only logged, marked "(dry run:
+  not sent to Apple)". A pause decided there is not applied, the keyword stays under review, and the
+  same decision can repeat. Stage, `tier` and the test window still advance, and the window counts
+  from enrollment, so a long dry run uses test time without a bid placed;
+- enrolling does not change the bid on the spot; the autopilot counts only from enrollment.
 
-Get an explicit yes to that statement. Do not enroll before it.
+Moving keywords to Live is its own write (`asa keyword-autopilot update --mode live`) with its own
+confirmation, only after the user has read dry-run decisions for their keywords. State what Live does:
+bids change from the next run (every keyword in `ramp` is raised step by step toward the cap, also in
+a paused ad group), keywords can be paused, nothing is resumed, and nothing decided in dry run is
+replayed. The way back: `--mode dry_run` stops further writes and restores nothing. If `live_available`
+is false, Live cannot be chosen yet; the agent cannot change that, so do not retry.
 
 ## Bid and cap
 
@@ -74,10 +82,11 @@ One row per keyword:
 - current bid and status, with the currency;
 - the user's target, and the cap if the user gave one or "computed by the autopilot", with the
   currency;
-- what happens next: it starts at `ramp`, no Apple call is made at enrollment, the first changes
-  come at a later run; if the keyword is not active in an enabled campaign it waits as
+- what happens next: it starts at `ramp`, no Apple call is made at enrollment, the first decisions
+  come at a later run (logged only in dry run, sent to Apple Ads in Live); if the keyword is not active in an enabled campaign it waits as
   `awaiting_activation` and nothing is managed until it is activated in Apple Ads;
-- the risk: bid raises toward the cap and higher spend, later cuts, a pause;
+- the risk: in Live, bid raises toward the cap and higher spend, later cuts, a pause; in dry run none
+  reaches Apple Ads, but test time is used;
 - the way back: `unenroll` makes no Apple call. The bid and status stay where the autopilot left them,
   a keyword it paused stays paused, and the original bid is not restored. Name the previous bid so
   the user can set it by hand later (`bid-optimization.md`). Enrolling again restarts the test;
@@ -105,7 +114,7 @@ no recommended batch size exists, so ask the user and keep the first group small
 | 422, country | A multi-country campaign needs one named country | Ask the user for the country; fix the input |
 | 422, app not linked | The app is not linked to Adapty data | Stop. Ask whether the app is connected in Adapty; nothing bypasses the check |
 | 422, not enough funnel data | Too little history for this country | Stop for this keyword; a target or cap does not help |
-| 422, disabled | Autopilot switched off for the company | Stop. Ask the user to contact Adapty |
+| 422, disabled | Autopilot switched off for the company | Stop. `status` confirms it; switching on is a separate write with its own confirmation |
 | 429 | Budget exhausted | Wait for `Retry-After`; never loop |
 
 A repeat of an ambiguous write uses the same key only to replay the same request. A different
@@ -119,8 +128,8 @@ target or cap is not a retry: it goes through `autopilot-tuning.md`.
   and `last_tick_at` in `list` does not move, ask the user to check with Adapty.
 - `apple_bid` and `apple_status` are as last synced, not a live Apple read. If the user doubts them,
   ask them to look in Apple Ads.
-- `status` alone does not prove what happened in Apple Ads. In a dry run it also changes, and the
-  mode cannot be read. `operation_id` is not in the table output of `decisions`; it is in the
+- `status` alone does not prove what happened in Apple Ads: in dry run stage and `tier` also move,
+  while a pause is only logged. Read the mode from `keyword-autopilot status`. `operation_id` is not in the table output of `decisions`; it is in the
   `--json` answer. With `--json`, an `operation_id` means a change was sent to Apple Ads; its absence,
   or a text ending "not sent to Apple" (a dry run or a dropped change), means it was not. A change
   Apple refused shows later as an alert that applying failed, and the keyword goes to `human_review`.
@@ -134,7 +143,7 @@ target or cap is not a retry: it goes through `autopilot-tuning.md`.
 
 ## Output
 
-The proposal table, the mode statement and the user's yes, one line per enrollment with the readback
+The proposal table, the mode from `status` and the user's yes, one line per enrollment with the readback
 result, the refusals met, and the list of keywords not enrolled with the reason. State the
 currency next to every number.
 
@@ -143,8 +152,8 @@ currency next to every number.
 ```text
 KW-31 "scan pdf", US, campaign C-4, active. Current bid 1.15 USD. Target 19.00 USD per paying user
 (the user's number). Cap: computed. Next: ramp, no Apple call now, first changes at a later run.
-Risk: bid raises toward the cap and higher spend, later cuts, a pause; a bid above the computed cap
-may get a lower bid during the test.
+Mode: dry run, nothing reaches Apple Ads. In Live: bid raises toward the cap and higher spend, later
+cuts, a pause; a bid above the computed cap may get a lower bid during the test.
 Way back: unenroll leaves the bid where the autopilot put it; previous bid 1.15 USD, restore by hand.
 ```
 

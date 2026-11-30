@@ -4,7 +4,7 @@ intent: user wants to change how the autopilot treats a keyword or a campaign, o
 kind: procedural
 risk: writes-money
 requires: { cli: ">=0.34.0", subscription: true }
-uses: [asa keyword-autopilot list, asa keyword-autopilot get, asa keyword-autopilot enroll, asa keyword-autopilot unenroll, asa budget-autopilot status, asa budget-autopilot fronts, asa budget-autopilot update, asa budget-autopilot exclude, asa budget-autopilot include, asa keywords list, asa keywords update, asa campaigns list]
+uses: [asa keyword-autopilot list, asa keyword-autopilot get, asa keyword-autopilot status, asa keyword-autopilot update, asa keyword-autopilot enroll, asa keyword-autopilot unenroll, asa budget-autopilot status, asa budget-autopilot fronts, asa budget-autopilot update, asa budget-autopilot exclude, asa budget-autopilot include, asa keywords list, asa keywords update, asa campaigns list]
 time: ~15 min
 ---
 
@@ -62,8 +62,11 @@ this restarts the test; offer no other way and no gradual steps.
 - A bid above the cap is not cut at enrollment. It can be cut later while the keyword is tested, if
   taps cost more than the cap. The cap limits raises only while the keyword ramps and is tested; a
   `working` or `provisional` keyword may be bid above it.
-- The mode of the keyword autopilot cannot be read or switched. Treat every enroll as a possibly live
-  action that can move a real bid. Ask the user to confirm the mode with Adapty if it matters.
+- Read the keyword mode first (`asa keyword-autopilot status`). In dry run an enroll moves no real bid
+  and a pause is only logged; in Live it can. `keyword-autopilot update` (`--enable` or `--disable`,
+  `--mode dry_run` or `live`) is company-wide and separate from the budget one: one write, its own
+  confirmation, read `status` back. `--mode dry_run` stops further writes and restores nothing; Live
+  follows the gate in `keyword-autopilot-launch.md`.
 - `include` answers success even when nothing was excluded: read `fronts` first.
 - Budget `update` sets two things, on or off and the mode. `--mode` alone keeps on or off, so on a
   company that is off it changes only the stored mode. The stored choice is `dry_run` in `status`;

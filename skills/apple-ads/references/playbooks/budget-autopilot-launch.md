@@ -4,7 +4,7 @@ intent: user wants the budget autopilot turned on, or moved from dry run to Live
 kind: procedural
 risk: writes-money
 requires: { cli: ">=0.34.0", subscription: true }
-uses: [asa budget-autopilot status, asa budget-autopilot update, asa budget-autopilot fronts, asa budget-autopilot decisions, asa automations list, asa change-history list]
+uses: [asa budget-autopilot status, asa budget-autopilot enroll, asa budget-autopilot update, asa budget-autopilot fronts, asa budget-autopilot decisions, asa automations list, asa change-history list]
 time: ~25 min
 ---
 
@@ -32,20 +32,22 @@ daily budgets and can pause real campaigns, and there is no undo.
   stored choice of mode), `mode` (the effective mode), `live_available`, the last weekly run,
   `next_run_at`, `next_guard_check_at`.
 - The user's wish: dry run only, or Live as well. Live is never assumed.
+  A new company starts in dry run and the user switches to Live on their own, when ready.
 
 The budget autopilot's target is not set through the CLI. Never propose a target or budget of your own.
 
 ## Not connected
 
-If `status` returns `enrolled: false`, the company is not connected. Only Adapty connects a company;
-`update` stops with an error and sends nothing. Do not retry. Tell the user to ask Adapty to connect
-the company, and stop: nothing else here can be done until `status` shows `enrolled: true`.
+If `status` returns `enrolled: false`, the company is not connected, and `update` stops with an error.
+Connect it with `asa budget-autopilot enroll`, after the user's confirmation: one write, always dry
+run, on. If the company is already connected it changes nothing, also when it is off or in Live, and
+says so. Read `status` back; campaigns are picked at the next weekly run. Going Live stays a separate
+write. Then stage 1 continues.
 
 ## Stage 1: dry run
 
-1. Read `status`. Stage 1 is done only when `enabled` is true and `dry_run` is true. A company that is
-   on with stored `dry_run` true stays in dry run when Adapty changes its global switch; only a change
-   to this company's own setting moves it.
+1. Read `status`. Stage 1 is done only when `enabled` is true and `dry_run` is true. A company just
+   connected with `enroll` is already there.
 2. Read `enabled` and `dry_run`; never rely on `mode` for this. `mode` is the effective mode and reads
    `dry_run` for any company that is off, or while `live_available` is false. Enabling keeps the stored
    choice, so a company that is off with `dry_run` false goes Live the moment it is enabled. In that
@@ -89,8 +91,8 @@ After a weekly run, read `fronts` and `decisions` (fix the end of the window whe
 Move to Live only when all of these hold:
 
 1. The user has seen at least one weekly run of dry-run decisions and has read them with you.
-2. `live_available` is true. If false, Live is refused and nothing is sent; the global switch belongs to
-   Adapty. Tell the user to ask Adapty; do not retry.
+2. `live_available` is true. If false, Live is not available yet and is refused with nothing sent; do
+   not retry.
 3. The user says yes to exactly this change, in a message after the proposal below, not in the message
    that enabled dry run.
 4. Rule-based automations are settled. Run `asa automations list` and look for an active rule that
@@ -158,7 +160,7 @@ First week of Live:
 ## Output
 
 Per the skill's analysis contract: stage reached, evidence shown, the write and its read-back, dates to
-watch, open items for the user (automations, currency, Adapty).
+watch, open items for the user (automations, currency).
 
 ## Example
 
@@ -173,7 +175,8 @@ weekly run (`next_run_at`). Way back: dry run; budgets already moved stay moved.
 
 ## Failure modes
 
-- `enrolled: false` or `live_available: false`: stop and ask Adapty; the agent can do neither.
+- `enrolled: false`: connect with `enroll` after confirmation. `live_available: false`: stop, Live is
+  not available yet; do not retry.
 - Enabling a company whose `dry_run` is false skips the Live gate. Check `dry_run`, not `mode`.
 - Never change budgets or statuses of managed campaigns with ordinary commands while Live; exclude the
   campaign first → `autopilot-tuning.md`.

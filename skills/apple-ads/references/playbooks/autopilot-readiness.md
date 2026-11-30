@@ -4,7 +4,7 @@ intent: user asks which keywords to put on Adapty's autopilot, whether keywords 
 kind: procedural
 risk: read-only
 requires: { cli: ">=0.34.0", subscription: true }
-uses: [asa whoami, asa orgs list, asa campaigns get, asa ad-groups get, asa keywords list, asa keywords duplicates, asa keywords recommend, asa keyword-autopilot list, asa automations list, asa automations get, asa change-history list, asa metrics, asa budget-autopilot status, asa budget-autopilot fronts, asa budget-autopilot decisions]
+uses: [asa whoami, asa orgs list, asa campaigns get, asa ad-groups get, asa keywords list, asa keywords duplicates, asa keywords recommend, asa keyword-autopilot list, asa automations list, asa automations get, asa change-history list, asa metrics, asa budget-autopilot status, asa keyword-autopilot status, asa budget-autopilot fronts, asa budget-autopilot decisions]
 time: ~15 min
 ---
 
@@ -88,8 +88,8 @@ Use existing reads. Each answer goes into the classification with the evidence b
    and waits as `awaiting_activation` (`enabled: false`, nothing manages it until it is active in
    Apple Ads). The autopilot never activates anything.
 3. Ad group state: enrollment does not check the ad group, and every enrolled keyword starts in
-   `ramp`. While a keyword in a paused ad group has no impressions, a live autopilot keeps raising its
-   bid toward the cap. Read the ad group and campaign state yourself (`asa ad-groups get`,
+   `ramp`. While a keyword in a paused ad group has no impressions, an autopilot in Live keeps raising
+   its bid toward the cap. Read the ad group and campaign state yourself (`asa ad-groups get`,
    `asa campaigns get`) and treat a paused ad group as something the user decides first.
 4. Countries: the keyword rows carry `countries`. If the campaign targets several countries the
    enrollment needs one named country, and a named country is not checked against the campaign.
@@ -126,19 +126,22 @@ refusal will mean, so none of them surprises them later.
   connected in Adapty. Nothing bypasses this check.
 - 422, not enough funnel data: the country has too little history of installs, trials and payments
   for the autopilot to work from. A target or cap does not help.
-- 422, disabled: the autopilot is switched off for the company. Only Adapty can change that.
+- 422, disabled: the keyword autopilot is switched off for the company. `asa keyword-autopilot status`
+  shows it; switching it on is a separate write, with its own confirmation.
 
 ## Keyword checks: what to ask the user or Adapty
 
-- The mode of the keyword autopilot (live or dry run) cannot be read or switched through the CLI.
-  Treat every enrollment as live: bid changes can start at the next run. If the user needs to know
-  the mode, they ask Adapty.
+- The mode of the keyword autopilot: read `asa keyword-autopilot status` (`enabled`, `dry_run` as the
+  stored choice, `mode` as the effective mode, `live_available`) and tell the user in plain words. In
+  dry run an enrollment changes nothing in Apple Ads. Moving to Live is a later step with its own
+  gate in `keyword-autopilot-launch.md`.
 - Who owns the bids of these keywords from now on; see `autopilot-tuning.md` for manual changes.
 
 ## Budget checks
 
 1. `asa budget-autopilot status`: is the company connected (`enrolled`)? A company that is not
-   connected shows `enrolled: false`. Only Adapty connects a company; tell the user to ask Adapty.
+   connected shows `enrolled: false`. The agent connects it with `asa budget-autopilot enroll` after the
+   user's confirmation: one write, always dry run (`budget-autopilot-launch.md`).
 2. Read `enabled`, `dry_run` and `live_available`. `dry_run` is the stored choice. `mode` is the
    effective mode and reads `dry_run` for any company that is off or while `live_available` is false,
    so conclude nothing about the stored mode from `mode`. Live cannot be chosen while

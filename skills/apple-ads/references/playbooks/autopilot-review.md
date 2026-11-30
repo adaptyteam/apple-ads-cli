@@ -4,7 +4,7 @@ intent: user wants to know what the keyword and budget autopilots did, whether t
 kind: procedural
 risk: read-only
 requires: { cli: ">=0.34.0", subscription: true }
-uses: [asa keyword-autopilot list, asa keyword-autopilot get, asa keyword-autopilot decisions, asa keyword-autopilot report, asa budget-autopilot status, asa budget-autopilot fronts, asa budget-autopilot decisions, asa metrics]
+uses: [asa keyword-autopilot list, asa keyword-autopilot get, asa keyword-autopilot decisions, asa keyword-autopilot report, asa keyword-autopilot status, asa budget-autopilot status, asa budget-autopilot fronts, asa budget-autopilot decisions, asa metrics]
 time: ~15 min
 ---
 
@@ -35,6 +35,9 @@ nothing to act on is a valid result.
 ## Read plan
 
 Cheapest calls first; limits are in "Request budgets" of the reference.
+0. `keyword-autopilot status` once: `enabled`, `effective_enabled`, `dry_run`, `mode`, `live_available`.
+   `dry_run` is the stored choice; `mode` is the effective mode and reads `dry_run` while the autopilot
+   is off or `live_available` is false.
 1. One `keyword-autopilot list` for the scope: `status`, `tier`, `paused_code`, `enabled`,
    `disabled_reason`, the cap, the currency, the Apple bid as last synced and `apple_status`. Filter by
    `status` or `paused_code` instead of paging everything.
@@ -54,10 +57,13 @@ Cheapest calls first; limits are in "Request budgets" of the reference.
   group under a custom product page A/B test, looks like. If a keyword stays in `ramp` and
   `last_tick_at` in `list` does not move, the finding is "nothing runs for this keyword": the user
   checks with Adapty.
-- The keyword mode cannot be read, so assume it may be live. `status`, `tier`, `paused_code` and
-  `enabled` change in dry run too, so `status` alone never proves what reached Apple Ads. Compare
-  `apple_status` and the Apple bid with the decision first, and say that these two are a synced copy,
-  not a live read. A dry-run decision text ends with "(dry run: not sent to Apple)".
+- Read the mode from `keyword-autopilot status` and state it. In dry run nothing is sent to Apple Ads;
+  a decision text ends with "(dry run: not sent to Apple)". Stage (`ramp` to `learning`), `tier` and
+  the test window still advance in dry run, and the window counts from enrollment, so a long dry run
+  uses up test time without a bid placed. A pause decided in dry run is only logged: the keyword stays
+  under review, not `paused`, and the same pause can repeat at later runs. In Live, compare
+  `apple_status` and the Apple bid with the decision, and say that these two are a synced copy, not a
+  live read.
 
 ## Keyword statuses
 
@@ -68,7 +74,7 @@ Cheapest calls first; limits are in "Request budgets" of the reference.
 | `dormant` | Asleep: no auction at the cap, nothing to measure | Wait; it wakes when impressions return. A higher cap is a user decision (see below) |
 | `working` | Passed the test on confirmed payments | Nothing; the bid may legitimately exceed the cap |
 | `provisional` | Early signals look right, payments not confirmed yet | Nothing; regular raises toward the target are held back, thin traffic can still be raised toward the cap |
-| `paused` | The autopilot stopped managing it; when live it paused it in Apple Ads | Read `paused_code`, below; it never resumes by itself |
+| `paused` | Really paused in Apple Ads by the autopilot in Live, or paused by hand | Read `paused_code`, below; it never resumes by itself |
 | `human_review` | Apple refused a change; frozen until a person acts | Tell the user; the fix is in `autopilot-tuning.md` |
 
 A bid above the cap is not a finding by itself: it is not cut at enrollment. Later cuts follow the
@@ -114,7 +120,8 @@ through the handover to `autopilot-tuning.md`.
 
 ## Budget autopilot
 
-- `status`: `enrolled` (false means Adapty has not connected the company), `enabled`, `dry_run`,
+- `status`: `enrolled` (false means the company is not connected; `budget-autopilot-launch.md`
+  connects it, in dry run), `enabled`, `dry_run`,
   `mode`, `live_available`, the last weekly run, `next_run_at`, `next_guard_check_at`, and the spend
   guard alerts of the last 7 days. `dry_run` is the stored choice; `mode` is the effective mode and
   reads `dry_run` for any company that is off or while `live_available` is false. Report all four.
@@ -147,8 +154,8 @@ bid, pause or budget change: the autopilot adopts, excludes or ignores the entit
 ## Output
 
 Follow the skill's analysis contract, then a short "Needs you" list: only items needing a user
-decision, each with entity, observed state and playbook. State that `apple_status` and the Apple bid
-are a synced copy, that the keyword mode cannot be read, and the currency next to every amount. Do
+decision, each with entity, observed state and playbook. State the keyword mode, that `apple_status` and the Apple bid
+are a synced copy, and the currency next to every amount. Do
 not propose a target, cap, bid or budget.
 
 ## Example
