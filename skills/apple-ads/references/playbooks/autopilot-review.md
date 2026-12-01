@@ -4,7 +4,7 @@ intent: user wants to know what the keyword and budget autopilots did, whether t
 kind: procedural
 risk: read-only
 requires: { cli: ">=0.34.0", subscription: true }
-uses: [asa keyword-autopilot list, asa keyword-autopilot get, asa keyword-autopilot decisions, asa keyword-autopilot report, asa keyword-autopilot status, asa budget-autopilot status, asa budget-autopilot fronts, asa budget-autopilot decisions, asa metrics]
+uses: [asa keyword-autopilot list, asa keyword-autopilot get, asa keyword-autopilot decisions, asa keyword-autopilot report, asa keyword-autopilot status, asa budget-autopilot status, asa budget-autopilot fronts, asa budget-autopilot decisions, asa metrics, asa budget-autopilot candidates]
 time: ~15 min
 ---
 
@@ -30,7 +30,9 @@ nothing to act on is a valid result.
 
 - scope (keyword autopilot, budget autopilot, or both; optionally one app or campaign) and window;
 - the user's own target cost per paying user, only if they want a verdict against it. Without one,
-  do not call a keyword good, bad or profitable.
+  offer the target as in "Choosing the target" of `autopilot-readiness.md` (`asa budget-autopilot
+  candidates`, once). Until the user gives or confirms a target, do not call a keyword good, bad or
+  profitable.
 
 ## Read plan
 
@@ -155,8 +157,8 @@ bid, pause or budget change: the autopilot adopts, excludes or ignores the entit
 
 Follow the skill's analysis contract, then a short "Needs you" list: only items needing a user
 decision, each with entity, observed state and playbook. State the keyword mode, that `apple_status` and the Apple bid
-are a synced copy, and the currency next to every amount. Do
-not propose a target, cap, bid or budget.
+are a synced copy, and the currency next to every amount. Propose
+no cap, bid or budget; a target only as offered in `autopilot-readiness.md`, for the user to confirm.
 
 ## Example
 

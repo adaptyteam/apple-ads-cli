@@ -4,7 +4,7 @@ intent: user wants to change how the autopilot treats a keyword or a campaign, o
 kind: procedural
 risk: writes-money
 requires: { cli: ">=0.34.0", subscription: true }
-uses: [asa keyword-autopilot list, asa keyword-autopilot get, asa keyword-autopilot status, asa keyword-autopilot update, asa keyword-autopilot enroll, asa keyword-autopilot unenroll, asa budget-autopilot status, asa budget-autopilot fronts, asa budget-autopilot update, asa budget-autopilot exclude, asa budget-autopilot include, asa keywords list, asa keywords update, asa campaigns list]
+uses: [asa keyword-autopilot list, asa keyword-autopilot get, asa keyword-autopilot status, asa keyword-autopilot update, asa keyword-autopilot enroll, asa keyword-autopilot unenroll, asa budget-autopilot status, asa budget-autopilot fronts, asa budget-autopilot update, asa budget-autopilot exclude, asa budget-autopilot include, asa keywords list, asa keywords update, asa campaigns list, asa budget-autopilot candidates]
 time: ~15 min
 ---
 
@@ -31,7 +31,9 @@ and the way back restores less than the user may expect.
 
 - the exact keyword or campaign, and what the user wants to be different;
 - for a new target or cap: the user's own numbers and their currency (the account currency; nothing is
-  converted). Never propose a target, cap, bid or budget of your own;
+  converted). When the user has no target, the offer in "Choosing the target" of `autopilot-readiness.md`
+  applies (`asa budget-autopilot candidates`, once); the user confirms it or gives another number. A
+  cap is only the user's number. Never propose a number of your own, a margin, a bid or a budget;
 - the user's explicit decision for any intervention that restarts the test.
 
 ## Decision table

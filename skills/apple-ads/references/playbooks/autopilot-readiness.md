@@ -4,7 +4,7 @@ intent: user asks which keywords to put on Adapty's autopilot, whether keywords 
 kind: procedural
 risk: read-only
 requires: { cli: ">=0.34.0", subscription: true }
-uses: [asa whoami, asa orgs list, asa campaigns get, asa ad-groups get, asa keywords list, asa keywords duplicates, asa keywords recommend, asa keyword-autopilot list, asa automations list, asa automations get, asa change-history list, asa metrics, asa budget-autopilot status, asa keyword-autopilot status, asa budget-autopilot fronts, asa budget-autopilot decisions]
+uses: [asa whoami, asa orgs list, asa campaigns get, asa ad-groups get, asa keywords list, asa keywords duplicates, asa keywords recommend, asa keyword-autopilot list, asa automations list, asa automations get, asa change-history list, asa metrics, asa budget-autopilot status, asa keyword-autopilot status, asa budget-autopilot fronts, asa budget-autopilot decisions, asa budget-autopilot candidates, asa keyword-autopilot eligibility]
 time: ~15 min
 ---
 
@@ -35,7 +35,8 @@ handover, never with a write.
 - the country each keyword is for;
 - the user's own target cost per paying user for each keyword, if they have one, with its currency.
 
-With no target the check still runs and ends in `needs_user_input`; never fill the gap yourself.
+With no target the check still runs and ends in `needs_user_input` until the user confirms a target:
+their own, or the one offered in "Choosing the target". Do not fill the gap with a number of your own.
 
 ## Where candidates come from
 
@@ -46,7 +47,8 @@ account yet, the question belongs to the `apple-ads-strategy` skill, not here.
 
 - Existing keywords: the choice is the user's. You may show evidence on a metric and window the user
   agreed to: net ROAS by keyword (`cohort-roas.md`), or observed cost per paying user as in
-  "Choosing the target" below. Never rank keywords by a score of your own.
+  "Choosing the target" below. Never rank keywords by a score of your own. When the user does not
+  know which ones, "When the user does not know which keywords" below applies.
 - New terms have three sources:
   - `asa keywords recommend`: ready-made pools for one app. Read each pool's `status` before its
     list; a cold `brand` or `generic` call can take tens of seconds (limits: "Request budgets" in
@@ -72,7 +74,26 @@ A term is not a candidate until it is a keyword:
 - Then it goes through the checks below. Enrollment reads neither the keyword's match type nor its
   past results, and the test counts only from the enrollment. A `BROAD` keyword is ramped toward the
   cap like an `EXACT` one and matches wider traffic: show the match type next to each candidate. The
-  funnel-data gate is about the app and country, and the target is still the user's number.
+  funnel-data gate is about the app and country, and the target is still one the user gave or confirmed.
+
+## When the user does not know which keywords
+
+Offer the existing active keywords, checked, as one group. Add no new keywords.
+
+1. Take the active keywords of the campaigns the user names, or of the app and country of the row
+   chosen in "Choosing the target". Read them with `asa keywords list`, scoped.
+2. Get the target first (see "Choosing the target"). Then run `asa keyword-autopilot eligibility` with
+   it: up to 200 keywords of at most 5 apps per call, one `--targeting-keyword` per keyword. It reads
+   only and enrolls nothing.
+3. Propose the eligible ones as one group: the count, then each keyword with its match type and
+   `default_cap`. The cap is in the currency of the Apple Ads account.
+4. List the keywords that are not eligible, each with its `reason`.
+5. The user confirms the group or edits it. With many keywords, give the count and let the user choose
+   all or a part. Name no batch size of your own.
+
+`eligible: true` is not a guarantee: enrollment also checks write access to the campaign's
+organization, and the refusals below still apply. Never rank the keywords by a score of your own and
+never add keywords the user did not choose.
 
 ## Keyword checks: what you can verify
 
@@ -157,27 +178,48 @@ refusal will mean, so none of them surprises them later.
 
 ## Choosing the target
 
-The target cost per paying user is the user's number, in the currency of the Apple Ads account.
-You may show a reference next to it, never instead of it:
+The target cost per paying user is in the currency of the Apple Ads account. Ask the user for it
+first. The user's own number always wins.
 
-- observed cost per paying user (`cost_per_paid` in `asa metrics`) for a window the user agrees to,
-  stated with its dates, entity and currency, and labelled as an observed average, not a
-  recommendation. Pick a window that ended long enough ago for payments to have arrived; a young
-  window overstates it, because payments have not arrived yet (see the maturity gate in `bid-optimization.md`).
+When the user has none, run `asa budget-autopilot candidates` once. It is slow (up to 45 seconds) and
+has its own request budget ("Request budgets" in the reference): do not poll or repeat it. Take the
+row of the app and country. Then:
 
-You must not turn that figure into a target, add a margin, name a strategy, or pick a cap. The bid
-cap is also the user's choice. It limits the autopilot's raises while a keyword ramps up and is
-tested; a keyword that proves itself may later be bid above it. A keyword whose current bid is above
-the cap is not cut when enrolled, but it may get a lower bid later during its test if taps cost
-more than the cap. Say that plainly and promise neither outcome.
+- `currency` is USD and `target_cpp` is set: offer `target_cpp` as the target. Say what it is: what a
+  paying user brings in over 180 days, from the user's Adapty revenue data. It is the value the budget
+  autopilot uses as its target. Show the observed cost per paying user (`cpp`) next to it, with its
+  window: the 28 mature days that end at `data_complete_through`. The user confirms it or gives
+  another number.
+- `currency` is not USD: `target_cpp` is in USD and is not converted. Do not offer it as the target.
+  Show it as a reference in USD, say that it is not in the account currency, and ask for a target in
+  the account currency. Never convert, never pick a rate.
+- `target_cpp` is `null`: say the reason from `target_cpp_reason` in plain words and ask the user for
+  a target. Show the observed cost per paying user as a reference, as below.
+
+A reference is shown next to a target, never instead of one:
+
+- observed cost per paying user (`cpp` of the row, or `cost_per_paid` in `asa metrics`) for a window
+  stated with its dates, entity and currency, and labelled as an observed average. For `asa metrics`,
+  pick a window that ended long enough ago for payments to have arrived; a young window overstates it,
+  because payments have not arrived yet (see the maturity gate in `bid-optimization.md`).
+
+You must not propose a number of your own, add a margin, or name a strategy. Never treat a target as
+set until the user has given or confirmed it.
+
+The bid cap: `asa keyword-autopilot eligibility` with the target returns `default_cap` per keyword,
+the cap the autopilot would compute. Show it in the proposal. A different cap is still only the
+user's number. The cap limits the autopilot's raises while a keyword ramps up and is tested; a keyword
+that proves itself may later be bid above it. A keyword whose current bid is above the cap is not cut
+when enrolled, but it may get a lower bid later during its test if taps cost more than the cap. Say
+that plainly and promise neither outcome.
 
 ## Classify
 
 | Category | Meaning |
 |---|---|
-| `ready` | Every check you can run passed and the user supplied target, country and bid owner |
+| `ready` | Every check you can run passed and the user gave or confirmed the target, and supplied country and bid owner |
 | `blocked` | A named reason stops it: already enrolled, conflicting automation, no Adapty access |
-| `needs_user_input` | A target, country, currency, answer on A/B tests or bid ownership, or a decision on an inactive keyword or paused ad group is missing |
+| `needs_user_input` | A target the user has not yet given or confirmed, country, currency, answer on A/B tests or bid ownership, or a decision on an inactive keyword or paused ad group is missing |
 | `unknown_until_enrollment` | The remaining gates (data link, funnel data, disabled engine) show only in the answer |
 
 `ready` means "nothing I can read stands in the way", never "will be accepted".
@@ -186,7 +228,8 @@ more than the cap. Say that plainly and promise neither outcome.
 
 Return the four categories as separate lists, one line per keyword or campaign with its reason, then
 the open inputs, then one handover line naming the launch playbook. State the currency next to
-every number. Propose no write and no target. Terms that are not keywords yet go in a separate list,
+every number. Propose no write. You may offer the target as described in "Choosing the target", never
+a number of your own. Terms that are not keywords yet go in a separate list,
 each with the playbook that adds it; they get no category.
 
 ## Example
@@ -195,9 +238,14 @@ each with the playbook that adds it; they get no category.
 blocked — KW-17 "photo editor": an active rule changes bids on the same ad group. The user stops
 the rule or keeps the keyword off autopilot.
 needs_user_input — KW-18 "pdf editor": ad group paused in Apple Ads; the user decides first.
-needs_user_input — KW-22 "scan pdf": campaign targets two countries; which country, and what
-target in the account currency (USD)? Observed cost per paying user, 2025-09-01..2025-10-15,
-campaign level: 17.80 USD (average, not a recommendation; the target is the user's number).
+needs_user_input — KW-22 "scan pdf": campaign targets two countries; which country? You have no
+target. The row for this app and country (USD account): target_cpp 21.40 USD, what a paying user
+brings in over 180 days from your Adapty revenue data, the value the budget autopilot uses. Observed
+cost per paying user, 28 mature days ending 2025-10-15: 17.80 USD. Use 21.40 USD as the target, or
+give another number?
+needs_user_input — KW-30 "photo scan": the account currency is EUR. target_cpp for this row is
+23.00 USD; it is in USD, not converted and not in the account currency, so it is only a reference.
+What target in EUR? Observed cost per paying user over the same 28 days: 16.10 EUR.
 unknown_until_enrollment — KW-25: app link and funnel data show only in the enrollment answer.
 ```
 

@@ -4,7 +4,7 @@ intent: user wants specific keywords put on Adapty's keyword autopilot
 kind: procedural
 risk: writes-money
 requires: { cli: ">=0.34.0", subscription: true }
-uses: [asa keywords list, asa keyword-autopilot status, asa keyword-autopilot update, asa keyword-autopilot list, asa keyword-autopilot get, asa keyword-autopilot enroll, asa keyword-autopilot decisions, asa orgs list]
+uses: [asa keywords list, asa keyword-autopilot status, asa keyword-autopilot update, asa keyword-autopilot list, asa keyword-autopilot get, asa keyword-autopilot enroll, asa keyword-autopilot decisions, asa orgs list, asa budget-autopilot candidates, asa keyword-autopilot eligibility]
 time: ~25 min
 ---
 
@@ -17,7 +17,7 @@ here is deleted or undone.
 
 ## Apply when
 
-- `autopilot-readiness.md` is done and the user supplied a target for every keyword to enroll.
+- `autopilot-readiness.md` is done and the user gave or confirmed a target for every keyword to enroll.
 - The user names the keywords, the country of each, and who owns their bids from now on.
 - The user wants enrolled keywords moved from dry run to Live (the mode gate).
 
@@ -33,14 +33,16 @@ here is deleted or undone.
 - for each keyword: its id from `asa keywords list` (the targeting keyword id, not an autopilot id),
   text, campaign, country, current bid and status;
 - the target cost per paying user for each keyword, in the currency of the Apple Ads account, and
-  that currency named (read it from `asa orgs list`); the target is the user's number, never yours;
+  that currency named (read it from `asa orgs list`); the target is the user's own number, or the one
+  offered from `asa budget-autopilot candidates` and confirmed by the user ("Choosing the target" in
+  `autopilot-readiness.md`); never a number of yours;
 - optionally a bid cap, also the user's number, in the same currency;
 - the user's answer on who owns bids and statuses of these keywords, and on rule-based automations
   that touch the same ad groups;
 - for a keyword that is not active in an enabled campaign: the user's explicit acceptance that it is
   enrolled and waits as `awaiting_activation`, or its activation first.
 
-Never enroll without a target the user gave for that keyword. Never pass an aggressiveness value or a
+Never enroll without a target the user gave or confirmed for that keyword. Never pass an aggressiveness value or a
 cap the user did not give. Never enroll a keyword that a rule-based automation changes, or that the
 user edits by hand, until that is settled. Enroll an inactive keyword only with the acceptance above.
 
@@ -69,8 +71,9 @@ is false, Live cannot be chosen yet; the agent cannot change that, so do not ret
 - A keyword whose current bid is above its cap is accepted, and the bid is not cut at enrollment.
   It may get a lower bid later while it is tested, if taps cost more than the cap. Tell the user
   this for each such keyword and promise neither outcome.
-- You cannot read the cap the autopilot would compute before enrolling. Only an explicit cap from
-  the user is known in advance; otherwise the cap appears in the readback.
+- Read the cap the autopilot would compute before enrolling: `asa keyword-autopilot eligibility` with
+  the target returns `default_cap` per keyword. Show it in the proposal. A different cap is only the
+  user's number. `eligible: true` is not a guarantee: enrollment also checks write access.
 - A cap limits raises while the keyword ramps and is tested; a keyword that proves itself may be bid
   above it.
 
@@ -80,8 +83,8 @@ One row per keyword:
 
 - keyword text and id, campaign, country;
 - current bid and status, with the currency;
-- the user's target, and the cap if the user gave one or "computed by the autopilot", with the
-  currency;
+- the user's target (own or confirmed), and the cap: the user's if they gave one, otherwise
+  `default_cap` from `eligibility`, with the currency;
 - what happens next: it starts at `ramp`, no Apple call is made at enrollment, the first decisions
   come at a later run (logged only in dry run, sent to Apple Ads in Live); if the keyword is not active in an enabled campaign it waits as
   `awaiting_activation` and nothing is managed until it is activated in Apple Ads;
@@ -93,7 +96,10 @@ One row per keyword:
 - `requires_confirmation: true`.
 
 State how many keywords the confirmation covers. Cover only as many as the user can read row by row;
-no recommended batch size exists, so ask the user and keep the first group small.
+no recommended batch size exists, so ask the user and keep the first group small. When the user has
+no keywords in mind, the group comes from `eligibility` ("When the user does not know which keywords"
+in `autopilot-readiness.md`): give the count, let the user choose all or a part, and name no batch
+size of your own.
 
 ## Execute and verify
 
@@ -151,9 +157,9 @@ currency next to every number.
 
 ```text
 KW-31 "scan pdf", US, campaign C-4, active. Current bid 1.15 USD. Target 19.00 USD per paying user
-(the user's number). Cap: computed. Next: ramp, no Apple call now, first changes at a later run.
+(the user's number, or the offered one they confirmed). Cap: 1.40 USD (`default_cap`). Next: ramp, no Apple call now, first changes at a later run.
 Mode: dry run, nothing reaches Apple Ads. In Live: bid raises toward the cap and higher spend, later
-cuts, a pause; a bid above the computed cap may get a lower bid during the test.
+cuts, a pause; a bid above the cap may get a lower bid during the test.
 Way back: unenroll leaves the bid where the autopilot put it; previous bid 1.15 USD, restore by hand.
 ```
 

@@ -4,7 +4,7 @@ intent: user wants the budget autopilot turned on, or moved from dry run to Live
 kind: procedural
 risk: writes-money
 requires: { cli: ">=0.34.0", subscription: true }
-uses: [asa budget-autopilot status, asa budget-autopilot enroll, asa budget-autopilot update, asa budget-autopilot fronts, asa budget-autopilot decisions, asa automations list, asa change-history list]
+uses: [asa budget-autopilot status, asa budget-autopilot enroll, asa budget-autopilot update, asa budget-autopilot fronts, asa budget-autopilot decisions, asa automations list, asa change-history list, asa budget-autopilot candidates]
 time: ~25 min
 ---
 
@@ -35,6 +35,9 @@ daily budgets and can pause real campaigns, and there is no undo.
   A new company starts in dry run and the user switches to Live on their own, when ready.
 
 The budget autopilot's target is not set through the CLI. Never propose a target or budget of your own.
+If the user asks which target it uses, read `target_cpp` of the app and country from
+`asa budget-autopilot candidates`: once, it is slow, and it is in USD and not converted. Say what it
+is: what a paying user brings in over 180 days, from the user's Adapty revenue data. Do not poll.
 
 ## Not connected
 
@@ -180,7 +183,7 @@ weekly run (`next_run_at`). Way back: dry run; budgets already moved stay moved.
 - Enabling a company whose `dry_run` is false skips the Live gate. Check `dry_run`, not `mode`.
 - Never change budgets or statuses of managed campaigns with ordinary commands while Live; exclude the
   campaign first → `autopilot-tuning.md`.
-- Never convert a currency, propose a budget, or set a target.
+- Never convert a currency, propose a budget, or set a target. `target_cpp` is a reference in USD.
 
 ## Related playbooks
 
