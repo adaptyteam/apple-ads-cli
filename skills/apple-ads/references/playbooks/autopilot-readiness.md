@@ -197,6 +197,17 @@ what it means before the user agrees:
   the same country; Brand and Discovery separate. In Competitor, one ad group per competitor. In
   Generic, split the keywords by meaning into three ad groups: High Intent and Mid Intent with exact
   match, Category with broad match. Set the type on each campaign in the same structure.
+- Discovery has two ad groups: one with Search Match on and no keywords, and one with Search Match
+  off and broad match keywords (the dashboard setup uses up to 15 high-intent generic terms; with no
+  such terms, only the Search Match ad group is created). At campaign level it also gets every
+  keyword of the Brand, Generic and Competitor campaigns of the same country as an exact match
+  negative keyword: those in the structure being created and those the app already has there. This
+  way Discovery does not compete with the campaigns that already bid on these terms and spends only
+  on search terms nobody bids on yet. A term can be a broad match keyword and an exact match
+  negative keyword in Discovery at once, and that is right: the exact query goes to the campaign
+  that owns the keyword, Discovery keeps the variations. The negative keywords go in the same
+  structure. They are a write to the account like the rest, so the plan shows their count and the
+  campaigns they come from before the yes.
 - Separate campaigns give the budget at least two to move between and keep the roles apart.
 - Competitor keywords from the user's own list: from one name, at most three keywords (the name
   itself, joined or spelled apart, and with "app"), exact match, no typos and no translations.

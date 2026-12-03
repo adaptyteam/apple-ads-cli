@@ -54,7 +54,7 @@ label (see the last section).
 | Brand | The app's and company's own names, exact match | Moves keyword bids. Does not move the budget: it is limited by demand for the brand, not by bids |
 | Generic | The app's category and features, exact match (Apple calls it Category) | Moves keyword bids and the budget |
 | Competitor | Names of similar apps, exact match | Moves keyword bids and the budget |
-| Discovery | Finds new search terms: an ad group of broad match keywords and one empty ad group with Search Match | Moves keyword bids. Does not move the budget: it is a fixed share set apart for research |
+| Discovery | Finds new search terms: an ad group of broad match keywords and one empty ad group with Search Match; the keywords of the country's other campaigns are exact match negative keywords at campaign level | Moves keyword bids. Does not move the budget: it is a fixed share set apart for research |
 | Custom | A campaign that fits none of the roles, often a mix | Moves keyword bids. Does not move the budget by default; if the campaign is really Generic or Competitor, the user changes its type |
 
 Budget moves go between pairs of campaigns, so the budget part needs at least two eligible campaigns, counted per app and country as the
