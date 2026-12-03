@@ -97,7 +97,7 @@ Offer the existing active keywords, checked, as one group. Add no new keywords.
    is 55 % of the cap and is only a hint: enrolling writes no bid.
 4. List the keywords that are not eligible, each with its `reason`, in the words of "Campaign checks
    before enrollment".
-5. Name the company limit before the user confirms: 1000 connected keywords by default, which
+5. Name the company limit before the user confirms: 10000 connected keywords by default, which
    Adapty can raise for a company. A `company_limit_reached` line carries `company_limit` and
    `company_connected`, so say how many places are free. When not everything fits, the places go to
    the keywords with the highest spend over the last 28 days; say so, and let the user choose a
@@ -194,8 +194,10 @@ what it means before the user agrees:
   6 paying users.
 - The structure, one campaign per role and country: Generic and Competitor in separate campaigns of
   the same country; Brand and Discovery separate. In Competitor, one ad group per competitor. In
-  Generic, split the keywords by meaning into three ad groups: High Intent and Mid Intent with exact
-  match, Category with broad match. Set the type on each campaign in the same structure.
+  Generic, split the keywords by meaning into three ad groups, all exact match: High Intent, Mid
+  Intent and Category. No broad match outside Discovery: an active broad match keyword makes a
+  Generic or Competitor campaign mixed (`mixed_roles` with `broad_keywords` in `candidates`). Set the
+  type on each campaign in the same structure.
 - Discovery has two ad groups: one with Search Match on and no keywords, and one with Search Match
   off and broad match keywords (the dashboard setup uses up to 15 high-intent generic terms; with no
   such terms, only the Search Match ad group is created). At campaign level it also gets every
@@ -213,11 +215,74 @@ what it means before the user agrees:
   Show the list to the user before creating anything. When unsure about a name, ask for the app's
   App Store link.
 - Check duplicates first: compare the list with the keywords the app already has in that country
-  (`asa keywords duplicates`, `asa keywords list`). For each match, name the campaign that holds it
+  (`asa keywords duplicates`, `asa keywords list`; over MCP there is no duplicates tool, so compare
+  against `asa_keywords_list` filtered by the app). For each match, name the campaign that holds it
   and offer: do not create it (the default), move it (create in the new campaign and pause the old
   one), or create it anyway.
 - New keywords are not on the autopilot yet. They go to `keyword-autopilot-launch.md` after they
   sync.
+
+### The structure to send
+
+`asa campaigns bulk-create --file` and `asa_campaigns_bulk_create` (`structure`) take one JSON body.
+The shape below creates a Generic and a Discovery campaign for one app and country; Competitor and
+Brand follow the Generic pattern. Rules the server enforces:
+
+- The organization goes once at the top: `campaign_group_internal_id` (the `internal_id` UUID from
+  the organizations list) or `campaign_group_id` (Apple's numeric id).
+- Every new ad group needs `start_time` (`YYYY-MM-DDTHH:MM:SS`); without it the call is refused
+  with 422 and nothing is created.
+- Amounts are objects: `{"amount": "1.20", "currency": "USD"}`, in the account currency.
+- `campaign_type` goes in the campaign `payload`; it is an Adapty label, not sent to Apple.
+- Create the campaign `PAUSED` unless the user asked to start spending at once.
+- A keyword bid: the suggested start bid from the eligibility check when the app has Adapty data,
+  otherwise the ad group default bid the user agreed to.
+
+```json
+{
+  "campaign_group_internal_id": "<organization internal_id>",
+  "campaigns": [
+    {
+      "payload": {
+        "name": "<App>_US_Generic",
+        "adam_id": 123456789,
+        "countries_or_regions": ["US"],
+        "daily_budget_amount": {"amount": "50", "currency": "USD"},
+        "ad_channel_type": "SEARCH",
+        "billing_event": "TAPS",
+        "supply_sources": ["APPSTORE_SEARCH_RESULTS"],
+        "bidding_strategy": "MANUAL_CPT",
+        "status": "PAUSED",
+        "campaign_type": "Generic"
+      },
+      "ad_groups": [
+        {
+          "payload": {"name": "High Intent", "start_time": "2026-12-04T00:00:00", "pricing_model": "CPC",
+                      "default_bid_amount": {"amount": "1", "currency": "USD"},
+                      "automated_keywords_opt_in": false, "status": "ENABLED"},
+          "keywords": [{"text": "<term>", "match_type": "EXACT", "bid_amount": {"amount": "1", "currency": "USD"}}]
+        },
+        {"payload": {"name": "Mid Intent", "...": "same fields"}, "keywords": ["...EXACT only"]},
+        {"payload": {"name": "Category", "...": "same fields"}, "keywords": ["...EXACT only"]}
+      ]
+    },
+    {
+      "payload": {"name": "<App>_US_Discovery", "...": "same fields as Generic", "campaign_type": "Discovery"},
+      "negative_keywords": [{"text": "<every Brand, Generic and Competitor term of US>", "match_type": "EXACT"}],
+      "ad_groups": [
+        {"payload": {"name": "Search Match", "start_time": "2026-12-04T00:00:00", "pricing_model": "CPC",
+                     "default_bid_amount": {"amount": "1", "currency": "USD"},
+                     "automated_keywords_opt_in": true, "status": "ENABLED"}},
+        {"payload": {"name": "Broad", "...": "same fields, automated_keywords_opt_in false"},
+         "keywords": [{"text": "<up to 15 generic terms>", "match_type": "BROAD", "bid_amount": {"amount": "1", "currency": "USD"}}]}
+      ]
+    }
+  ]
+}
+```
+
+The `"..."` entries stand for the repeated fields; send them in full. After the call, read the
+operation until `success`, `partial` or `failed` and report failures by object.
 
 ## When the country is not the US
 
