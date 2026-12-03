@@ -73,7 +73,7 @@ is false, Live cannot be chosen yet; the agent cannot change that, so do not ret
 
 ## Company limit
 
-A company can have 1000 keywords under the autopilot by default. The limit is for the whole company
+A company can have 10000 keywords under the autopilot by default. The limit is for the whole company
 (all its apps and ad groups together) and can be raised for a company on the Adapty side; the agent
 cannot raise it. Unenrolled keywords do not count, but enrolling one again takes a place.
 
@@ -210,7 +210,7 @@ every number.
 
 ```text
 Ad group "Generic US", campaign C-4, 120 keywords. Target 19.00 <currency> per paying user (the user's
-number, or the offered one they confirmed). Company limit 1000, 940 connected, 60 places free: the 60
+number, or the offered one they confirmed). Company limit 10000, 9940 connected, 60 places free: the 60
 keywords with the highest 28-day spend go in, 60 are skipped for the limit. Caps are computed per keyword
 (`default_cap`); start bid hint 55 % of the cap. Keyword "scan pdf": bid 1.90, cap 1.40, recent cost per tap 1.60: you already pay more per tap than
 the cap, so the first move will lower the bid to 1.33 (95 % of the cap). Next: ramp, no Apple call now, first changes at a later run.

@@ -74,7 +74,7 @@ restarts the test; offer no other way and no gradual steps for keywords.
   campaign with `bulk-enroll` (read with `bulk-status`; it has no cancel). The keyword part acts at its
   next scheduled run (several times a day, plus one daily run). Enrolling makes no Apple Ads call and
   sets no starting bid; it continues from the Apple bid at that moment.
-- The company limit is 1000 connected keywords by default. State the limit and the free places before
+- The company limit is 10000 connected keywords by default. State the limit and the free places before
   `bulk-enroll`: when not everything fits, the places go to the keywords with the highest 28-day
   spend, and a keyword taken off still takes a place when enrolled again. Raising the limit is done on
   the Adapty side, per company, and there is no command for it; the client asks support for this and
