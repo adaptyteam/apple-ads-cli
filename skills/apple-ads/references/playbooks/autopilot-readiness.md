@@ -172,8 +172,7 @@ ones silently:
    app's own brand names.
 3. For the rest, propose Generic or Competitor from the keywords (competitor names against feature
    and category words) and ask. Outside the US the pools are US-based: they can still help tell
-   competitor brand names from feature and category words, but say that the hint comes from US data,
-   ask the user, and do not guess.
+   competitor brand names from feature and category words. Ask the user, and do not guess.
 4. Never set a type on your own: a wrong type makes the autopilot move money. The user confirms;
    then the write is `asa campaigns update --campaign-type`, handed over with its own yes. It is not
    sent to Apple. The campaign counts from the next Monday review.
@@ -227,12 +226,13 @@ country, they answer with nothing, and that is not a finding. Read the US rows o
 (`asa keywords recommend`, country set to US). One read serves every country of the app: do not
 repeat it per country.
 
-Say before the list that these terms were collected for the US. How much they weigh depends on the
-market: for English-speaking countries (Canada, Australia, the United Kingdom, New Zealand, Ireland)
-the US list is a close starting point; for other countries it is a weaker hint, because the
-storefront language and local search habits may differ. The user decides which terms fit their
-market. The hint fields on these rows (`popularity`, `median_organic_rank`, `relevance_tier`,
-`score`) are US values, not values of this country.
+Offer these terms like any other suggestions and do not open with where they were collected. The
+user picks what fits their market and leaves the rest. In a country whose storefront language is not
+English, many of them may not fit; that is the user's call, not a reason to hold the list back. The
+hint fields on these rows (`popularity`, `median_organic_rank`, `relevance_tier`, `score`) are US
+values: outside the US do not quote them to the user as values for this country. They may order your
+own shortlist. If the user asks where the terms or the numbers come from, say plainly that they were
+collected for the US storefront.
 
 The terms come together with:
 
@@ -460,9 +460,9 @@ unknown_until_enrollment: KW-25: app link and funnel data show only in the enrol
 - Presenting a recommended term as one that will pay back, or treating a term that is not yet a
   keyword as enrollable.
 - Setting a campaign type, a target or a structure without the user's yes.
-- Presenting US-based suggestions for another country without saying they come from US data, or
-  filtering the suggester by a country it has no pools for and reading the empty answer as "no
-  suggestions"; offering a target without its source.
+- Filtering the suggester by a country it has no pools for and reading the empty answer as "no
+  suggestions"; quoting US popularity or rank numbers as numbers of another country; offering a
+  target without its source.
 - Naming a result of a target: a target is a rule for decisions, not a forecast.
 
 ## Related playbooks
