@@ -1,6 +1,6 @@
 ---
 title: Autopilot review
-intent: user wants to know what the keyword and budget autopilots did, whether they work, or what needs attention
+intent: user wants to know what the autopilot did, whether it works, or what needs attention
 kind: procedural
 risk: read-only
 requires: { cli: ">=0.34.0", subscription: true }
@@ -10,14 +10,15 @@ time: ~15 min
 
 # Autopilot review
 
-Read what Adapty's keyword and budget autopilots did and report what needs the user. The review is
-read-only: `autopilot-tuning.md` executes any intervention after a separate confirmation. Finding
-nothing to act on is a valid result.
+Read what Adapty's autopilot did, in its keyword part and its budget part, and report what needs the
+user. The review is read-only: `autopilot-tuning.md` executes any intervention, including a change of
+the budget target, after a separate confirmation. Finding nothing to act on is a valid result. For
+Apple Ads terms (campaign roles, bid strategy, ad placement, Search Match) see `../apple-ads-basics.md`.
 
 ## Apply when
 
-- The user asks what the autopilots did, whether they work, or what needs attention, including a
-  regular check-in or the first days after a launch.
+- The user asks what the autopilot did, whether it works, or what needs attention, including a
+  regular check-in, the weekly review of the budget part, or the first days after a launch.
 
 ## Do not apply when
 
@@ -28,11 +29,11 @@ nothing to act on is a valid result.
 
 ## Required inputs
 
-- scope (keyword autopilot, budget autopilot, or both; optionally one app or campaign) and window;
-- the user's own target cost per paying user, only if they want a verdict against it. Without one,
-  offer the target as in "Choosing the target" of `autopilot-readiness.md` (`asa budget-autopilot
-  candidates`, once). Until the user gives or confirms a target, do not call a keyword good, bad or
-  profitable.
+- scope (keyword part, budget part, or both; optionally one app or campaign) and window;
+- the user's own target cost per paying user, only if they want a verdict against it. The budget part
+  may already hold one: `client_target_cpp` in `candidates`. Without a target, offer one as in
+  "Choosing the target" of `autopilot-readiness.md` (`asa budget-autopilot candidates`, once). Until
+  the user gives or confirms a target, do not call a keyword good, bad or profitable.
 
 ## Read plan
 
@@ -120,7 +121,7 @@ through the handover to `autopilot-tuning.md`.
   following days. Zero rows can be real zero traffic, not a sync gap.
 - A before and after count of a few payments, with no control group, cannot show the autopilot helps.
 
-## Budget autopilot
+## Budget part
 
 - `status`: `enrolled` (false means the company is not connected; `budget-autopilot-launch.md`
   connects it, in dry run), `enabled`, `dry_run`,
@@ -131,7 +132,8 @@ through the handover to `autopilot-tuning.md`.
   In Live read `execution_status`: `applied`, `failed`, `retry_wait` and `planned` differ.
 - `fronts`: one row per managed or excluded campaign. `cpp`, `payers`, `spend` and `target_cpp` are as
   of the last weekly run, not live; budgets come from the synced copy. State the currency next to
-  every amount; the autopilots convert nothing.
+  every amount. All amounts are in the Apple Ads account currency (`currency` of the row; `null` means
+  USD), the estimated target and the client's own target included; never convert one yourself.
 - Look for `excluded.reason: external_change` (a budget or status changed in Apple Ads while Live;
   nothing was reverted; resuming a campaign the spend guard paused does not exclude it, and the same
   pause can come back), and a stuck `pending_change`.
@@ -140,12 +142,40 @@ through the handover to `autopilot-tuning.md`.
   entries of the `decisions` feed, never as a row state: `skipped_multi_country`, `skipped_locked`,
   `skipped_ab_test`, `skipped_data_stale`, `skipped_invalid_state`, `skipped_budget_changed`. Name
   the kind; the decision text gives the reason.
+- Missing exchange rate: a `skipped_no_economics` decision with reason `no_exchange_rate`, or
+  `target_cpp_reason: no_exchange_rate` in `candidates`. In client words: Adapty has no recent exchange
+  rate between dollars and the account currency, so it could not price the estimated target in that
+  currency, and the budget is left unchanged this week. It is not a fault of the campaigns and the
+  user does nothing; the next weekly run tries again.
+- After a target change, a `skipped_c_revised` entry for that app and country is expected: a change of
+  15 % or more makes its campaigns skip one weekly review. Say so before calling it a problem.
 - Severity: `critical` is a spend guard trigger, `notable` an external-change exclusion, a reduction
   dialog or a change not sent. A decision with `needs_attention` goes to the user first.
 - In Live the spend guard pauses a campaign and never resumes it; do not suggest resuming before the
   cause (keywords, product page, paywall, trial offer) is fixed.
-- A budget change shows in weekly numbers only weeks later. The budget target is not set through the
-  CLI; a user who disagrees with it talks to Adapty.
+- A budget change shows in weekly numbers only weeks later.
+- The budget target belongs to the client. If the user disagrees with it, the client changes it
+  themselves: `set-target` sets their own number, `reset-target` returns to the estimated one. Both
+  take effect at the next weekly review, and a change of 15 % or more makes that app and country skip
+  one review. Show `target_cpp` (estimated) and `client_target_cpp` (the client's own) side by side
+  with the observed `cpp`, then hand over to `autopilot-tuning.md`, which runs the write.
+
+## Weekly re-check of the setup
+
+Each weekly review of the budget part, call `candidates` once (it is slow and limited) and compare it
+with `fronts`:
+
+- Mixed roles: a campaign under the autopilot with `mixed_roles` true (reasons `search_match`,
+  `broad_keywords`) holds keywords of different roles under one budget, so one target may not fit
+  them all. It is a warning, not a refusal, and it can appear after launch because keywords or Search
+  Match were added later. Name the campaign and the reason; offer to keep it or to move the other-role
+  keywords into their own campaign, by the user's word.
+- Dropped out: a campaign that was managed and now shows `skipped_unsupported_setup` runs on Maximize
+  Conversions or outside Search results. It silently leaves management at the next weekly run, so name
+  it to the client, with the reason shown in `candidates`. Its budget is left alone and it cannot be
+  excluded by hand. What to do with the setup is the client's decision.
+- An app and country that no longer has two eligible campaigns (`eligible_campaign_count` in
+  `candidates`) cannot move budget between them: say so.
 
 ## Disagreeing with the autopilot
 
@@ -158,7 +188,8 @@ bid, pause or budget change: the autopilot adopts, excludes or ignores the entit
 Follow the skill's analysis contract, then a short "Needs you" list: only items needing a user
 decision, each with entity, observed state and playbook. State the keyword mode, that `apple_status` and the Apple bid
 are a synced copy, and the currency next to every amount. Propose
-no cap, bid or budget; a target only as offered in `autopilot-readiness.md`, for the user to confirm.
+no cap, bid or budget; a target only as offered in `autopilot-readiness.md`, for the user to confirm,
+and the user's own number is always accepted.
 
 ## Example
 

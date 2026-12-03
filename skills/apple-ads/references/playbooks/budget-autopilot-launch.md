@@ -4,7 +4,7 @@ intent: user wants the budget autopilot turned on, or moved from dry run to Live
 kind: procedural
 risk: writes-money
 requires: { cli: ">=0.34.0", subscription: true }
-uses: [asa budget-autopilot status, asa budget-autopilot enroll, asa budget-autopilot update, asa budget-autopilot fronts, asa budget-autopilot decisions, asa automations list, asa change-history list, asa budget-autopilot candidates]
+uses: [asa budget-autopilot status, asa budget-autopilot enroll, asa budget-autopilot update, asa budget-autopilot fronts, asa budget-autopilot decisions, asa automations list, asa change-history list, asa budget-autopilot candidates, asa budget-autopilot set-target, asa budget-autopilot reset-target, asa campaigns update]
 time: ~25 min
 ---
 
@@ -34,15 +34,65 @@ daily budgets and can pause real campaigns, and there is no undo.
 - The user's wish: dry run only, or Live as well. Live is never assumed.
   A new company starts in dry run and the user switches to Live on their own, when ready.
 
-The budget autopilot's target is not set through the CLI. Never propose a target or budget of your own.
-If the user asks which target it uses, read `target_cpp` of the app and country from
-`asa budget-autopilot candidates`: once, it is slow, and it is in USD and not converted. Say what it
-is: what a paying user brings in over 180 days, from the user's Adapty revenue data. Do not poll.
+- The campaigns of the company with their type and verdict, from `asa budget-autopilot candidates`. Read it
+  once: it is slow and works before the company is connected. Do not poll.
+- The client's target for each app and country, in the Apple Ads account currency (see "Set the
+  client's target"). Never put a budget or a target of your own into a write.
+
+For Apple Ads terms (campaign types, bid strategy, ad placements) see `../apple-ads-basics.md`.
+
+## Before connecting
+
+Connecting the budget part connects the whole company, not chosen campaigns. Say so first. Read
+`candidates` and show, per campaign, its type, its verdict (`eligible`, `skip_kind`) and its currency.
+
+- The budget part moves money between campaigns in pairs: one campaign alone has nowhere to give to
+  and nothing to take from. It needs at least two eligible campaigns, counted per app and country as the
+  `candidates` row gives it (`eligible_campaign_count`). With fewer, do not connect it. Name the campaigns that are missing and why. The keyword part can still run. If the client
+  has no suitable campaigns, creating them by role comes first → `autopilot-readiness.md`; say plainly
+  that budget decisions on new campaigns take longer.
+- Brand, Discovery and Custom campaigns get no budget moves; their keywords can still be led. If the client
+  asks for the budget of such a campaign to be led, say why not. If the campaign is really Generic or
+  Competitor, the client changes its type. If the client insists after the warning, set the type and take
+  the campaign.
+- A campaign without a type is named one by one, with the proposal: the type you think it is and the
+  reason (what its keywords and ad groups look like). Ask the client to confirm. Never set a type on your
+  own: a wrong type makes the autopilot move money. Write the confirmed type with `asa campaigns update
+  --campaign-type` after a yes. A soft mismatch between your proposal and the client's answer is a
+  warning, not a refusal: the client's word stands. A campaign that clearly cannot be Generic or Competitor
+  (Maximize Conversions, ads outside Search results) is refused whatever the answer.
+- A campaign on Maximize Conversions, or shown outside Search results, is not managed by the budget part:
+  it reads `skipped_unsupported_setup`, its budget stays as it is, and it cannot be excluded by hand.
+  Name each one and say what to change in Apple Ads if the client wants it managed.
+- `candidates` marks a campaign that mixes roles (`mixed_roles`, reasons `search_match` and
+  `broad_keywords`). It is a warning, not a refusal: one target may not fit keywords with different roles.
+  Say it at launch and check it again at each weekly review. The fix is a separate Discovery campaign,
+  offered, never forced.
+- Other campaigns are skipped for their own reasons (`skip_kind`): no daily budget, spend in several
+  countries, no data for the country. Report each with its reason.
+
+## Set the client's target
+
+The target is the client's number: the cost they accept per paying user, per app and country. A company
+without one works on the estimate (`target_cpp` in `candidates`: what a paying user brings in over 180
+days, from the client's Adapty revenue data). Offer the estimate only as an option, with `cpp` (the cost
+per paying user over the last 28 mature days) next to it.
+
+1. Ask for the target. Name the currency: the account currency, as the row shows it (`null` means USD).
+2. Offer the options, accept the client's own number, convert a ROAS the client names, warn about the
+   gap to the current cost (1.15 times and 2 times) and offer steps of at most 15 %, all exactly as in
+   "Choosing the target" of `autopilot-readiness.md`. That section holds the full rules; do not
+   restate them differently. A change of 15 % or more makes that app and country skip one weekly review.
+3. After a yes, `asa budget-autopilot set-target` with `--currency` as `candidates` shows it; any other
+   currency is refused. It changes no budget by itself and counts from the next weekly review. The way
+   back is `reset-target`: the app and country return to the estimated target, also from the next weekly
+   review.
 
 ## Not connected
 
-If `status` returns `enrolled: false`, the company is not connected, and `update` stops with an error.
-Connect it with `asa budget-autopilot enroll`, after the user's confirmation: one write, always dry
+If `status` returns `enrolled: false`, the company is not connected, and `update` stops with an error
+(`set-target` is refused too). Connect it with `asa budget-autopilot enroll`, after the "Before
+connecting" checks and the user's confirmation: one write, always dry
 run, on. If the company is already connected it changes nothing, also when it is off or in Live, and
 says so. Read `status` back; campaigns are picked at the next weekly run. Going Live stays a separate
 write. Then stage 1 continues.
@@ -66,7 +116,7 @@ Dry run plans the weekly run and records decisions marked `execution_status: dry
 Apple"). It writes nothing to Apple Ads and locks no campaign. The spend guard records what it would do
 and pauses nothing. Changes made by hand in Apple Ads are not tracked.
 
-The weekly run happens Monday morning UTC; the exact time is `next_run_at`. Managed campaigns and
+The weekly run happens on Monday; the date is `next_run_at`. Managed campaigns and
 decisions appear only after a weekly run, so right after enabling, `fronts` and `decisions` are empty.
 That is normal; wait for the run.
 
@@ -84,8 +134,10 @@ After a weekly run, read `fronts` and `decisions` (fix the end of the window whe
   (custom product page A/B test), `skipped_data_stale`, `skipped_invalid_state`,
   `skipped_budget_changed`. For `skipped_c_revised` and `skipped_invalid_state` the decision text
   explains the reason. Report each with its reason; do not work around a skip.
-- Campaigns of unsupported types or without a daily budget do not appear at all, and the CLI does not
-  show a campaign's type. If an expected campaign is absent, say so.
+- Campaigns the autopilot does not manage (a type other than Generic or Competitor, no type,
+  `skipped_unsupported_setup`, no daily budget) do not appear in `fronts`. `candidates` shows each of
+  them with its `campaign_type` and `skip_kind`. If an expected campaign is absent, say so and give the
+  reason from there.
 - Read `decisions` critically: transfers, reductions, reduction dialogs (`needs_attention`) and would-be
   spend guard pauses. A decision you cannot explain is a finding for the user.
 
@@ -102,8 +154,8 @@ Move to Live only when all of these hold:
    changes budgets or statuses of a managed campaign, directly or through its app or campaign group.
    Do not claim the autopilot protects against it. It is a conflict the user must resolve (stop or
    rescope the rule) before Live.
-5. Currency is confirmed. Budget amounts are in the campaign's own currency and the autopilot converts
-   nothing. If the account's currency is not USD, tell the user to confirm with Adapty before the switch.
+5. The target is set (or the user has chosen the estimate on purpose) and every amount you show names
+   the account currency.
 
 Dry run shows what the autopilot would do on current data; the first Live run plans again and may
 differ, and nothing planned in dry run is replayed. Weekly dry-run plans pause nothing; only spend
@@ -124,9 +176,14 @@ What Live does:
 
 ## Proposal
 
-For each of the two writes, show:
+Each write (connect, set or reset a target, set a type, dry run, Live) is shown on its own and gets its
+own yes. Show:
 
 - the company, current `enabled` and `dry_run`, and the proposed state;
+- for connecting: that it connects the whole company, the eligible campaigns with their types, and the
+  campaigns that are not taken, each with its reason;
+- for a target: app, country, the number and the currency, the current cost next to it, the warnings
+  from the gap, and that it counts from the next weekly review;
 - for Live: the campaigns under the autopilot with budgets and currency, the planned reductions you
   read, the automations check, `live_available`;
 - reason and risk: stage 1 writes nothing to Apple Ads; Live changes budgets at the next weekly run
@@ -163,14 +220,14 @@ First week of Live:
 ## Output
 
 Per the skill's analysis contract: stage reached, evidence shown, the write and its read-back, dates to
-watch, open items for the user (automations, currency).
+watch, open items for the user (automations, campaigns without a type, mixed roles).
 
 ## Example
 
 ```text
 Status: enrolled, enabled, dry_run true, live_available true. After one weekly run, `fronts` has
 <n> rows: <a> managed, <b> with status null (skipped_no_economics); one multi-country campaign appears
-only as a skipped_multi_country decision. Proposed: switch to Live. Under the autopilot (monthly, USD):
+only as a skipped_multi_country decision. Proposed: switch to Live. Under the autopilot (monthly, <currency>):
 "<campaign A>" <amount>, "<campaign B>" <amount>; this list includes the skipped ones. No automation
 changes these budgets. Effect: no budget change at the switch; the first change comes with the next
 weekly run (`next_run_at`). Way back: dry run; budgets already moved stay moved. Confirm this switch only?
@@ -183,9 +240,13 @@ weekly run (`next_run_at`). Way back: dry run; budgets already moved stay moved.
 - Enabling a company whose `dry_run` is false skips the Live gate. Check `dry_run`, not `mode`.
 - Never change budgets or statuses of managed campaigns with ordinary commands while Live; exclude the
   campaign first → `autopilot-tuning.md`.
-- Never convert a currency, propose a budget, or set a target. `target_cpp` is a reference in USD.
+- Setting a target the client did not confirm, or in a currency other than the row's. Proposing a
+  budget of your own.
+- Connecting with fewer than two eligible campaigns in the app and country, or presenting the connection as "these campaigns"
+  when it is the whole company.
+- Setting a campaign type the client did not confirm.
 
 ## Related playbooks
 
-- Qualification → `autopilot-readiness.md`. What it did → `autopilot-review.md`.
+- Qualification, creating campaigns by role → `autopilot-readiness.md`. What it did → `autopilot-review.md`.
 - Exclude, include, stop writing → `autopilot-tuning.md`. Incident → `runaway-spend.md`.

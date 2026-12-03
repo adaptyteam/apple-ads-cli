@@ -4,21 +4,22 @@ intent: user wants to change how the autopilot treats a keyword or a campaign, o
 kind: procedural
 risk: writes-money
 requires: { cli: ">=0.34.0", subscription: true }
-uses: [asa keyword-autopilot list, asa keyword-autopilot get, asa keyword-autopilot status, asa keyword-autopilot update, asa keyword-autopilot enroll, asa keyword-autopilot unenroll, asa budget-autopilot status, asa budget-autopilot fronts, asa budget-autopilot update, asa budget-autopilot exclude, asa budget-autopilot include, asa keywords list, asa keywords update, asa campaigns list, asa budget-autopilot candidates]
+uses: [asa keyword-autopilot list, asa keyword-autopilot get, asa keyword-autopilot status, asa keyword-autopilot update, asa keyword-autopilot enroll, asa keyword-autopilot unenroll, asa keyword-autopilot bulk-enroll, asa keyword-autopilot bulk-status, asa budget-autopilot status, asa budget-autopilot fronts, asa budget-autopilot update, asa budget-autopilot exclude, asa budget-autopilot include, asa budget-autopilot set-target, asa budget-autopilot reset-target, asa keywords list, asa keywords update, asa campaigns list, asa budget-autopilot candidates]
 time: ~15 min
 ---
 
 # Autopilot tuning
 
-Make one deliberate change to how Adapty's keyword or budget autopilot treats one keyword or campaign,
-or stop it. Every intervention here is small, but none can be undone: there is no delete and no undo,
-and the way back restores less than the user may expect.
+Make one deliberate change to how Adapty's autopilot treats a keyword or a campaign, change the
+budget target, or stop it. Every intervention here is small, but none can be undone: there is no
+delete and no undo, and the way back restores less than the user may expect. For Apple Ads terms see
+`../apple-ads-basics.md`.
 
 ## Apply when
 
 - A review (`autopilot-review.md`) produced a finding and the user wants to act on it.
-- The user wants a different target or cap on an enrolled keyword, a keyword or campaign taken off,
-  or the budget autopilot to stop writing or be turned off.
+- The user wants a different target or cap on an enrolled keyword, a different budget target, a
+  keyword or campaign taken off, or the budget part to stop writing or be turned off.
 
 ## Do not apply when
 
@@ -31,9 +32,11 @@ and the way back restores less than the user may expect.
 
 - the exact keyword or campaign, and what the user wants to be different;
 - for a new target or cap: the user's own numbers and their currency (the account currency; nothing is
-  converted). When the user has no target, the offer in "Choosing the target" of `autopilot-readiness.md`
-  applies (`asa budget-autopilot candidates`, once); the user confirms it or gives another number. A
-  cap is only the user's number. Never propose a number of your own, a margin, a bid or a budget;
+  converted). For the budget target, the options of "Choosing the target" in `autopilot-readiness.md`
+  apply (`asa budget-autopilot candidates`, once), tied to the current cost per paying user; the user
+  picks one or gives any number of their own, and their own number is always accepted. A ROAS the user
+  names is turned into a cost per paying user and warned about as in that section. A keyword cap is
+  only the user's number. Propose no margin, bid or budget;
 - the user's explicit decision for any intervention that restarts the test.
 
 ## Decision table
@@ -44,6 +47,8 @@ Read the current state first (`keyword-autopilot list` or `get`, `budget-autopil
 | Situation | Smallest correct intervention | Side effects | Way back |
 |---|---|---|---|
 | Wrong target or cap on an enrolled keyword | Unenroll, then enroll again with the user's numbers | Restarts the test: `ramp`, evidence and counters reset; a `working` keyword loses its confirmed state. The bid stays where it is | Enroll again; restarts again, earlier evidence is not reused |
+| Change the budget target for an app and country | `set-target` with the user's number and `--currency` as `candidates` shows it | Takes effect at the next weekly review; changes no budget by itself. A change of 15 % or more makes that pair skip one review. No keyword test restarts | `set-target` again, or `reset-target` |
+| Return to the estimated target | `reset-target` for the app and country | From the next weekly review, with the estimated target as it is then. The same 15 % rule applies if the two are that far apart | `set-target` again |
 | Keyword the autopilot paused, user wants it back | Three steps, each its own confirmation, in order: unenroll; resume in Apple Ads (an ordinary write); enroll again | Restarts the test; spend runs again from the Apple bid. Resuming while still enrolled leaves it `paused` and unmanaged; enrolling while still paused in Apple Ads leaves it `awaiting_activation` | Pause by hand; unenroll if enrolled |
 | Keyword the user paused by hand (`external_pause`) | None if it should stay stopped. To manage it again: the same three steps | Resuming alone changes nothing in the autopilot | As above |
 | Keyword frozen for review (`human_review`) | Check in Apple Ads that it exists, is active and has a valid bid; then unenroll, enroll | Restarts the test | Unenroll |
@@ -53,14 +58,29 @@ Read the current state first (`keyword-autopilot list` or `get`, `budget-autopil
 | Budget autopilot should stop writing | Set the mode to dry run | Stops further writes; restores nothing | Live gate in `budget-autopilot-launch.md` |
 | Budget autopilot should be off | Disable it; if it was Live, also set dry run | Same; restores nothing. Disabling keeps the stored `dry_run`: if it was Live, a later enable goes Live again | Turn-on in `budget-autopilot-launch.md` |
 
-Target and cap of an enrolled keyword change only by unenrolling and enrolling again. Say plainly that
-this restarts the test; offer no other way and no gradual steps.
+The budget target moves in steps of at most 15 %, because a change of 15 % or more makes the pair skip
+one weekly review. When the user wants a much larger move, propose steps, each at most 15 % and two to
+four weeks apart, and say the reason; if the user insists on one big move, make it and say that
+the pair skips one review. Warn about the gap to the current cost per paying user as in "Choosing the
+target".
+
+Keywords are different: the target and cap of an enrolled keyword change only by unenrolling and
+enrolling again, because the CLI has no command to change them in place. Say plainly that this
+restarts the test; offer no other way and no gradual steps for keywords.
 
 ## What each write does and when
 
-- Keyword autopilot writes act on one keyword per call. The autopilot acts at its next scheduled run
-  (four times a day, plus one daily run). Enrolling makes no Apple Ads call and sets no starting bid;
-  it continues from the Apple bid at that moment.
+- A keyword write acts on one keyword per call (`enroll`, `unenroll`), or on a whole ad group or
+  campaign with `bulk-enroll` (read with `bulk-status`; it has no cancel). The keyword part acts at its
+  next scheduled run (several times a day, plus one daily run). Enrolling makes no Apple Ads call and
+  sets no starting bid; it continues from the Apple bid at that moment.
+- The company limit is 1000 connected keywords by default. State the limit and the free places before
+  `bulk-enroll`: when not everything fits, the places go to the keywords with the highest 28-day
+  spend, and a keyword taken off still takes a place when enrolled again. Raising the limit is done on
+  the Adapty side, per company, and there is no command for it; the client asks support for this and
+  nothing else.
+- `set-target` and `reset-target` are budget writes of one app and country each; the target takes
+  effect at the next weekly review, and nothing is written to Apple Ads at once.
 - A bid above the cap is not cut at enrollment. It can be cut later while the keyword is tested, if
   taps cost more than the cap. The cap limits raises only while the keyword ramps and is tested; a
   `working` or `provisional` keyword may be bid above it.
@@ -138,7 +158,10 @@ Never combine an autopilot change with a manual bid or budget change in one conf
 3. Use the right id: `enroll` takes the targeting keyword id from `asa keywords list`; `get`, `unenroll`
    and the feeds take the autopilot keyword id from `keyword-autopilot list`; `exclude` and `include`
    take the campaign id from `asa campaigns list`.
-4. Read back and compare. After unenroll: `enabled: false`, `disabled_reason: unenrolled`. After enroll:
+4. Read back and compare. After `set-target` or `reset-target`: `client_target_cpp` in `candidates`
+   (once; it is slow), in the account currency, or `null` after a reset; the budget stays as it is
+   until the next weekly review. After `bulk-enroll`: the counts and skip reasons of `bulk-status`.
+   After unenroll: `enabled: false`, `disabled_reason: unenrolled`. After enroll:
    `ramp`, the target and cap in the account currency, and an unchanged Apple bid (or
    `awaiting_activation` if the keyword is not active in an enabled campaign). After exclude: the
    front's `excluded` field. After include the CLI returns only an acknowledgement, and absence from
@@ -169,6 +192,9 @@ restores the old test. requires_confirmation: true.
 - Including a campaign without saying that the next weekly run decides, from its current budget.
 - Excluding to "undo" a budget change: exclude restores nothing.
 - The wrong id type for `enroll` or `unenroll`; a number in another currency than the account's.
+- A budget target moved by 15 % or more without saying the pair skips a review; promising a target
+  change will move budgets at once, or that keywords can change target in steps.
+- `bulk-enroll` without naming the company limit and the free places.
 
 ## Related playbooks
 
