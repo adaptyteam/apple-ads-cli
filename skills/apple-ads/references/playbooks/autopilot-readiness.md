@@ -192,8 +192,10 @@ what it means before the user agrees:
 - Budget decisions on new campaigns take longer: a new campaign enters the budget calculation no
   earlier than the first Monday review 10 days after it starts, and budget moves begin after it has
   6 paying users.
-- The structure, one campaign per role and country: Generic and Competitor in separate campaigns of
-  the same country; Brand and Discovery separate. In Competitor, one ad group per competitor. In
+- The structure, one campaign per role and country, as the dashboard setup builds it: Generic,
+  Competitor, Brand and Discovery. Propose all four by default and leave out only a role the country
+  already has a running campaign for; name the one you leave out and why. Generic and Competitor
+  always go in separate campaigns. In Competitor, one ad group per competitor. In
   Generic, split the keywords by meaning into three ad groups, all exact match: High Intent, Mid
   Intent and Category. No broad match outside Discovery: an active broad match keyword makes a
   Generic or Competitor campaign mixed (`mixed_roles` with `broad_keywords` in `candidates`). Set the
