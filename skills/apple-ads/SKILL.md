@@ -1,6 +1,6 @@
 ---
 name: apple-ads
-description: Use when operating a connected Apple Ads account through the Adapty CLI — weekly check-ins, cohort and keyword bid reviews, competitor keyword opportunities from Market Intelligence, search-term harvesting, negative-keyword mining, CPP routing, bids, budgets, keywords, campaigns, and rule automations. Requires the adapty CLI and an Adapty account. Use apple-ads-audit for read-only account health or live structure diagnostics, and apple-ads-strategy for planning without an account.
+description: Use when operating a connected Apple Ads account through the Adapty CLI — weekly check-ins, cohort and keyword bid reviews, competitor keyword opportunities from Market Intelligence, search-term harvesting, negative-keyword mining, CPP routing, bids, budgets, keywords, campaigns, and rule automations. Also use it to set up, check or tune the Adapty Autopilot: putting keywords or campaigns on autopilot, the autopilot target, preview or live mode, and what the autopilot decided. Requires the adapty CLI and an Adapty account. Use apple-ads-audit for read-only account health or live structure diagnostics, and apple-ads-strategy for planning without an account.
 license: MIT
 ---
 
@@ -15,6 +15,8 @@ Open the reference a workflow names before running its commands:
   product pages, creatives, automations.
 - `references/asa-metrics.md` — `metrics`, `metrics overview`, `search-terms list`,
   `competitors summary`.
+- `references/INDEX.md` — the Adapty Autopilot. Any autopilot request starts with
+  `playbooks/autopilot-readiness.md`, before any autopilot read or change.
 
 ## Preflight — always, every session
 
