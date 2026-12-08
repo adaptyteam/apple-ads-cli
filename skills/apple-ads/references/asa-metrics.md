@@ -1,4 +1,4 @@
-<!-- GENERATED — synced from adaptyteam/adapty-cli@v0.39.0 (docs/agent/asa-metrics.md). Do not edit here.
+<!-- GENERATED — synced from adaptyteam/adapty-cli@v0.41.0 (docs/agent/asa-metrics.md). Do not edit here.
      Edits are overwritten by .github/workflows/sync-from-cli.yml on the next CLI release. -->
 
 # Apple Search Ads — Metrics and Analytics

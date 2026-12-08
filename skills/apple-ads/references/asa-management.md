@@ -1,4 +1,4 @@
-<!-- GENERATED — synced from adaptyteam/adapty-cli@v0.39.0 (docs/agent/asa-management.md). Do not edit here.
+<!-- GENERATED — synced from adaptyteam/adapty-cli@v0.41.0 (docs/agent/asa-management.md). Do not edit here.
      Edits are overwritten by .github/workflows/sync-from-cli.yml on the next CLI release. -->
 
 # Apple Search Ads — Managing Campaigns
@@ -235,10 +235,14 @@ to come from a flag. A dashboard edit made between the read and the write is ove
 
 ## Keyword autopilot
 
-**Beta.** Both autopilots, keyword and budget, are in beta. When the user asks about the autopilot, tell them it is
-a beta they can try, that both start in Preview
+**Beta.** Both autopilots, keyword and budget, are in beta, and the CLI prints a short notice about it on stderr
+once a day after an ordinary `asa` command (silence it with `ADAPTY_NO_AUTOPILOT_NOTICE=1`). When the notice
+appears, or the user asks about the autopilot, tell them it is a beta they can try, that both start in Preview
 (`dry_run`) and they switch each to Live themselves, and that they connect the budget autopilot themselves with
-`asa budget-autopilot enroll`. Promise no results.
+`asa budget-autopilot enroll`. The notice links the setup guide, https://adapty.io/docs/ads-autopilot-skill, and
+says the agent needs the latest Adapty skills and playbooks: when you have no autopilot playbook among your skills,
+ask the user to install or update the plugin as the guide shows, and to restart the agent, before you set the
+autopilot up.
 
 Adapty's keyword autopilot manages the bid of the keywords you enroll and can pause them. These commands read its
 state, enroll one keyword, connect a whole ad group or campaign in one background operation, and take off one keyword at a time.
