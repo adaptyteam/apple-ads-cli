@@ -28,11 +28,10 @@ daily budgets and can pause real campaigns, and there is no undo.
 
 ## Required inputs
 
-- The company state from `asa budget-autopilot status`: `enrolled`, `enabled`, `dry_run` (the
-  stored choice of mode), `mode` (the effective mode), `live_available`, the last weekly run,
-  `next_run_at`, `next_guard_check_at`.
-- The user's wish: dry run only, or Live as well. Live is never assumed.
-  A new company starts in dry run and the user switches to Live on their own, when ready.
+- The company state from `asa budget-autopilot status`: `enrolled`, `enabled`, `apps` (`adam_id`,
+  `mode`), `live_available`, the last weekly run, `next_run_at`, `next_guard_check_at`.
+- The user's wish: dry run only, or Live as well, and for which apps. Live is never assumed.
+  Every app starts in dry run and the user switches each to Live on their own, when ready.
 
 - The campaigns of the company with their type and verdict, from `asa budget-autopilot candidates`. Read it
   once: it is slow and works before the company is connected. Do not poll.
@@ -101,17 +100,18 @@ write. Then stage 1 continues.
 
 ## Stage 1: dry run
 
-1. Read `status`. Stage 1 is done only when `enabled` is true and `dry_run` is true. A company just
-   connected with `enroll` is already there.
-2. Read `enabled` and `dry_run`; never rely on `mode` for this. `mode` is the effective mode and reads
-   `dry_run` for any company that is off, or while `live_available` is false. Enabling keeps the stored
-   choice, so a company that is off with `dry_run` false goes Live the moment it is enabled. In that
-   case first set the mode to dry run while it is off, read `status` back and confirm `dry_run` is true,
-   and only then enable. Never let one call do both.
-   If `enabled` is true and `dry_run` is false, the company is on with a stored Live choice. If `mode`
-   is `live` it is already Live: tell the user and stop. If `mode` is `dry_run` only because
-   `live_available` is false, it will go Live when Live becomes available: set the mode to dry run (its
-   own confirmation) and read `dry_run` back. Do not treat such a company as being in dry run.
+1. Read `status`. Stage 1 is done only when `enabled` is true and every app in `apps` reads `dry_run`.
+   A company just connected with `enroll` is already there.
+2. Read `enabled` and `apps`; never rely on the company `mode` for this. Enabling keeps every app's
+   mode, so an app stored as Live goes Live the moment the company is enabled, and a company that is
+   off shows every app as `dry_run`, so a stored Live is invisible. First set
+   `update --mode dry_run --all-apps` while it is off (its own confirmation; it is always sent), read
+   `status` back and confirm every app reads `dry_run`, and only then enable. Never let one call do
+   both.
+   If `enabled` is true and an app reads `live`, it is already Live: tell the user and stop. If
+   `enabled` is true and the apps read `dry_run` only because `live_available` is false, they will go
+   Live when Live becomes available: set `--mode dry_run` for them (its own confirmation) and read
+   `apps` back. Do not treat such a company as being in dry run.
 3. Propose and, after a yes, enable. Read `status` back and compare.
 
 Dry run plans the weekly run and records decisions marked `execution_status: dry_run` ("not sent to
@@ -145,7 +145,9 @@ After a weekly run, read `fronts` and `decisions` (fix the end of the window whe
 
 ## Stage 2: the Live gate
 
-Move to Live only when all of these hold:
+Live is per app: pick the app or apps with the user and run `update --mode live --adam-id <id>` for
+each. `--all-apps` (every app the autopilot drives; an app set up later starts in Preview anyway) only
+when the user asked for all apps; `--mode` alone is refused. Move to Live only when all of these hold:
 
 1. The user has seen at least one weekly run of dry-run decisions and has read them with you.
 2. `live_available` is true. If false, Live is not available yet and is refused with nothing sent; do
@@ -167,6 +169,9 @@ them.
 
 What Live does:
 
+- Budget moves only between campaigns of apps in the same mode, so Live apps trade with each other and
+  a Live app with a single campaign gets no transfer. Campaigns of a Live app are locked against
+  automation rules, those of a Preview app are released. Read `apps` back after the write.
 - The weekly run changes campaign daily budgets; the spend guard, checked every 6 hours, can pause a
   campaign that spends with no trials or no payments. It never resumes a campaign and never changes
   bids, keywords or lifetime budgets, and it creates no campaigns.
@@ -181,7 +186,7 @@ What Live does:
 Each write (connect, set or reset a target, set a type, dry run, Live) is shown on its own and gets its
 own yes. Show:
 
-- the company, current `enabled` and `dry_run`, and the proposed state;
+- the company, current `enabled` and the mode of each app in `apps`, the proposed state and which apps;
 - for connecting: that it connects the whole company, the eligible campaigns with their types, and the
   campaigns that are not taken, each with its reason;
 - for a target: app, country, the number and the currency, the current cost next to it, the warnings
@@ -191,7 +196,7 @@ own yes. Show:
   read, the automations check, `live_available`;
 - reason and risk: stage 1 writes nothing to Apple Ads; Live changes budgets at the next weekly run
   and may pause a campaign within 6 hours;
-- way back: `dry_run` or off stops further writes and releases the locks. It restores no budget and does
+- way back: `dry_run` (per app) or off stops further writes and releases the locks. It restores no budget and does
   not resume a campaign the guard paused. A budget decision shows monthly amounts, while Apple Ads
   takes a daily budget; do not convert one into the other. To restore a budget by hand, read the
   campaign's change history (the organization comes from the campaign row). If it shows the previous
@@ -203,7 +208,7 @@ own yes. Show:
 
 1. One confirmation covers one write; enabling dry run and switching to Live are never one.
 2. Use a fresh idempotency key for each write. If the user runs the command, omit `--yes`.
-3. Read `status` back and compare `enabled` and `dry_run` with the proposal. "Nothing to change" means
+3. Read `status` back and compare `enabled` and the `apps` modes with the proposal. "Nothing to change" means
    the state was already set; report it, do not repeat the write.
 4. After Live, give the dates to watch: `next_run_at` and `next_guard_check_at`.
 
@@ -228,9 +233,9 @@ watch, open items for the user (automations, campaigns without a type, mixed rol
 ## Example
 
 ```text
-Status: enrolled, enabled, dry_run true, live_available true. After one weekly run, `fronts` has
+Status: enrolled, enabled, app <adam_id> reads dry_run, live_available true. After one weekly run, `fronts` has
 <n> rows: <a> managed, <b> with status null (skipped_no_economics); one multi-country campaign appears
-only as a skipped_multi_country decision. Proposed: switch to Live. Under the autopilot (monthly, <currency>):
+only as a skipped_multi_country decision. Proposed: switch app <adam_id> to Live (`--adam-id`, not `--all-apps`). Under the autopilot (monthly, <currency>):
 "<campaign A>" <amount>, "<campaign B>" <amount>; this list includes the skipped ones. No automation
 changes these budgets. Effect: no budget change at the switch; the first change comes with the next
 weekly run (`next_run_at`). Way back: dry run; budgets already moved stay moved. Confirm this switch only?
@@ -240,7 +245,8 @@ weekly run (`next_run_at`). Way back: dry run; budgets already moved stay moved.
 
 - `enrolled: false`: connect with `enroll` after confirmation. `live_available: false`: stop, Live is
   not available yet; do not retry.
-- Enabling a company whose `dry_run` is false skips the Live gate. Check `dry_run`, not `mode`.
+- Enabling a company with an app stored as Live skips the Live gate. Read `apps`, not the company `mode`.
+- Using `--all-apps` when the user named one app, or without the user asking for all apps.
 - Never change budgets or statuses of managed campaigns with ordinary commands while Live; exclude the
   campaign first → `autopilot-tuning.md`.
 - Setting a target the client did not confirm, or in a currency other than the row's. Proposing a

@@ -381,21 +381,23 @@ Say them in these words, not as field names:
 
 ## Keyword checks: what to ask the user or Adapty
 
-- The mode of the keyword part: read `asa keyword-autopilot status` (`enabled`, `dry_run` as the
-  stored choice, `mode` as the effective mode, `live_available`) and tell the user in plain words. In
-  dry run (Preview) an enrollment changes nothing in Apple Ads. The user switches to Live later,
-  themselves; see `keyword-autopilot-launch.md`.
+- The mode of the keyword part: Preview and Live are per app and a company can mix both. Read
+  `asa keyword-autopilot status` (`enabled`, `apps` with `adam_id` and `mode`, `live_available`) and
+  tell the user in plain words the mode of the app in scope, not the company `dry_run` / `mode`, which
+  read Live when any app is Live. An app reads `dry_run` while the part is off or `live_available` is
+  false, whatever is stored. In Preview an enrollment changes nothing in Apple Ads. A new app starts
+  in Preview and the user switches each app to Live later, themselves; see `keyword-autopilot-launch.md`.
 - Who owns the bids of these keywords from now on; see `autopilot-tuning.md` for manual changes.
 
 ## Budget checks
 
 1. `asa budget-autopilot status`: is the company connected (`enrolled`)? A company that is not
    connected shows `enrolled: false`. Connecting it (`asa budget-autopilot enroll`) is a write handed
-   over to `budget-autopilot-launch.md`, after the user's confirmation: always dry run. Say that this
-   connects the whole company.
-2. Read `enabled`, `dry_run` and `live_available`. `dry_run` is the stored choice. `mode` is the
-   effective mode and reads `dry_run` for any company that is off or while `live_available` is false,
-   so conclude nothing about the stored mode from `mode`. Live cannot be chosen while
+   over to `budget-autopilot-launch.md`, after the user's confirmation: always dry run, every app in
+   Preview. Say that this connects the whole company.
+2. Read `enabled`, `apps` (`adam_id`, `mode`) and `live_available`. While the part is off or
+   `live_available` is false every app reads `dry_run`, so conclude nothing about a stored Live from
+   it, and read an app's mode from `apps`, not from the company `mode`. Live cannot be chosen while
    `live_available` is false.
 3. Read `asa budget-autopilot fronts` and `asa budget-autopilot decisions` to say which campaigns are
    managed and which are skipped, and why. Rows of `fronts` with `status: null` carry one of these
