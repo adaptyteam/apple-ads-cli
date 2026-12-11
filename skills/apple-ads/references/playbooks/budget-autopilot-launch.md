@@ -84,9 +84,11 @@ per paying user over the last 28 mature days) next to it.
    "Choosing the target" of `autopilot-readiness.md`. That section holds the full rules; do not
    restate them differently. A change of 15 % or more makes that app and country skip one weekly review.
 3. After a yes, `asa budget-autopilot set-target` with `--currency` as `candidates` shows it; any other
-   currency is refused. It changes no budget by itself and counts from the next weekly review. The way
-   back is `reset-target`: the app and country return to the estimated target, also from the next weekly
-   review.
+   currency is refused. It changes no budget by itself and counts from the next weekly review. Keywords
+   of that app and country on the keyword autopilot take it too, from each keyword's next check, by at
+   most 15 % per check and without a restart of their test. The way back is `reset-target`: budgets
+   return to the estimated target from the next weekly review, keywords to the target each was enrolled
+   with.
 
 ## Not connected
 
@@ -183,7 +185,8 @@ own yes. Show:
 - for connecting: that it connects the whole company, the eligible campaigns with their types, and the
   campaigns that are not taken, each with its reason;
 - for a target: app, country, the number and the currency, the current cost next to it, the warnings
-  from the gap, and that it counts from the next weekly review;
+  from the gap, and that it counts for budgets from the next weekly review and for keywords of that
+  app and country from their next check;
 - for Live: the campaigns under the autopilot with budgets and currency, the planned reductions you
   read, the automations check, `live_available`;
 - reason and risk: stage 1 writes nothing to Apple Ads; Live changes budgets at the next weekly run

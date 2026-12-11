@@ -97,7 +97,7 @@ Offer the existing active keywords, checked, as one group. Add no new keywords.
    is 55 % of the cap and is only a hint: enrolling writes no bid.
 4. List the keywords that are not eligible, each with its `reason`, in the words of "Campaign checks
    before enrollment".
-5. Name the company limit before the user confirms: 10000 connected keywords by default, which
+5. Name the company limit before the user confirms: 50000 connected keywords by default, which
    Adapty can raise for a company. A `company_limit_reached` line carries `company_limit` and
    `company_connected`, so say how many places are free. When not everything fits, the places go to
    the keywords with the highest spend over the last 28 days; say so, and let the user choose a
@@ -404,8 +404,9 @@ Say them in these words, not as field names:
    `skipped_locked`, `skipped_ab_test`, `skipped_data_stale`, `skipped_invalid_state`,
    `skipped_budget_changed`. The decision text gives the reason; do not guess one.
 4. The target is the client's to set: `asa budget-autopilot set-target` stores the client's own target
-   for one app and country, and `asa budget-autopilot reset-target` returns it to the estimate. Both
-   apply from the next weekly review and move no budget by themselves. Pass `--currency` as
+   for one app and country, and `asa budget-autopilot reset-target` returns it to the estimate. It is one
+   target for both parts: enrolled keywords of that app and country move toward it from their next
+   check, budgets from the next weekly review; neither writes a budget by itself. Pass `--currency` as
    `candidates` shows it on the row; any other currency is refused. The company must be connected
    first (otherwise 404, and `enroll` comes first). The writes belong to `budget-autopilot-launch.md`
    and `autopilot-tuning.md`, each with its own yes; here you only get the number agreed.
@@ -462,8 +463,9 @@ anything reaches Apple Ads.
 
 Move in steps. When the gap is large, offer to approach the target in steps of at most 15 %, one
 step every two to four weeks. A target change of 15 % or more makes the campaigns of that app and
-country skip one weekly review before the new target counts. For an enrolled keyword the target is
-given at enrollment; changing it afterwards is `autopilot-tuning.md`.
+country skip one weekly review before the new target counts. A keyword's target at enrollment
+is used only while the app and country has no client target; changing targets afterwards is
+`autopilot-tuning.md`. Keywords already move at most 15 % per check on their own.
 
 Never treat a target as set until the user has given or confirmed it. Show the current cost with its
 dates and currency, labelled as an observed average. For `asa metrics`, pick a window that ended long
