@@ -156,7 +156,8 @@ through the handover to `autopilot-tuning.md`.
 - A budget change shows in weekly numbers only weeks later.
 - The budget target belongs to the client. If the user disagrees with it, the client changes it
   themselves: `set-target` sets their own number, `reset-target` returns to the estimated one. Both
-  take effect at the next weekly review, and a change of 15 % or more makes that app and country skip
+  move the enrolled keywords of that app and country from their next check (at most 15 % per check) and
+  budgets from the next weekly review; a change of 15 % or more makes that app and country skip
   one review. Show `target_cpp` (estimated) and `client_target_cpp` (the client's own) side by side
   with the observed `cpp`, then hand over to `autopilot-tuning.md`, which runs the write.
 

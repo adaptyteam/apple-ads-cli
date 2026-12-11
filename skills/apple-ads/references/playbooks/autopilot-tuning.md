@@ -46,9 +46,9 @@ Read the current state first (`keyword-autopilot list` or `get`, `budget-autopil
 
 | Situation | Smallest correct intervention | Side effects | Way back |
 |---|---|---|---|
-| Wrong target or cap on an enrolled keyword | Unenroll, then enroll again with the user's numbers | Restarts the test: `ramp`, evidence and counters reset; a `working` keyword loses its confirmed state. The bid stays where it is | Enroll again; restarts again, earlier evidence is not reused |
-| Change the budget target for an app and country | `set-target` with the user's number and `--currency` as `candidates` shows it | Takes effect at the next weekly review; changes no budget by itself. A change of 15 % or more makes that pair skip one review. No keyword test restarts | `set-target` again, or `reset-target` |
-| Return to the estimated target | `reset-target` for the app and country | From the next weekly review, with the estimated target as it is then. The same 15 % rule applies if the two are that far apart | `set-target` again |
+| Wrong target for the keywords of an app and country | `set-target` with the user's number and `--currency` as `candidates` shows it: one target per app and country, for keywords and budgets | Every enrolled keyword of that app and country, in that currency, moves its target in effect toward it from its next check, by at most 15 % per check (a gap within 15 % is closed at once); its cap in effect scales by the same ratio. No re-enrollment, no test restart, also in Preview. Budgets take it from the next weekly review; a change of 15 % or more makes that pair skip one review | `set-target` again, or `reset-target` |
+| Return to the estimated target | `reset-target` for the app and country | Drops the client's target: keywords walk back to the target each was enrolled with, from their next check, at most 15 % per check; budgets go to the estimated target from the next weekly review (the same 15 % rule if the two are that far apart) | `set-target` again |
+| Wrong cap on an enrolled keyword, or a target for one keyword only, while the app and country has no client target | Unenroll, then enroll again with the user's numbers | Restarts the test: `ramp`, evidence and counters reset; a `working` keyword loses its confirmed state. The bid stays where it is. While a client target exists for the app and country, the enrollment target there is not used, so this changes only the cap | Enroll again; restarts again, earlier evidence is not reused |
 | Keyword the autopilot paused, user wants it back | Three steps, each its own confirmation, in order: unenroll; resume in Apple Ads (an ordinary write); enroll again | Restarts the test; spend runs again from the Apple bid. Resuming while still enrolled leaves it `paused` and unmanaged; enrolling while still paused in Apple Ads leaves it `awaiting_activation` | Pause by hand; unenroll if enrolled |
 | Keyword the user paused by hand (`external_pause`) | None if it should stay stopped. To manage it again: the same three steps | Resuming alone changes nothing in the autopilot | As above |
 | Keyword frozen for review (`human_review`) | Check in Apple Ads that it exists, is active and has a valid bid; then unenroll, enroll | Restarts the test | Unenroll |
@@ -58,15 +58,16 @@ Read the current state first (`keyword-autopilot list` or `get`, `budget-autopil
 | Budget autopilot should stop writing | Set the mode to dry run | Stops further writes; restores nothing | Live gate in `budget-autopilot-launch.md` |
 | Budget autopilot should be off | Disable it; if it was Live, also set dry run | Same; restores nothing. Disabling keeps the stored `dry_run`: if it was Live, a later enable goes Live again | Turn-on in `budget-autopilot-launch.md` |
 
-The budget target moves in steps of at most 15 %, because a change of 15 % or more makes the pair skip
+The keywords move toward a new target by themselves, at most 15 % per check, so a large move is already gradual for them. The budget side is different: a change of 15 % or more makes the pair skip
 one weekly review. When the user wants a much larger move, propose steps, each at most 15 % and two to
 four weeks apart, and say the reason; if the user insists on one big move, make it and say that
 the pair skips one review. Warn about the gap to the current cost per paying user as in "Choosing the
 target".
 
-Keywords are different: the target and cap of an enrolled keyword change only by unenrolling and
+Without a client target a keyword keeps its enrollment target. A cap-only change, or a different target
+for one keyword only where the app and country has no client target, still means unenrolling and
 enrolling again, because the CLI has no command to change them in place. Say plainly that this
-restarts the test; offer no other way and no gradual steps for keywords.
+restarts the test.
 
 ## What each write does and when
 
@@ -74,13 +75,14 @@ restarts the test; offer no other way and no gradual steps for keywords.
   campaign with `bulk-enroll` (read with `bulk-status`; it has no cancel). The keyword part acts at its
   next scheduled run (several times a day, plus one daily run). Enrolling makes no Apple Ads call and
   sets no starting bid; it continues from the Apple bid at that moment.
-- The company limit is 10000 connected keywords by default. State the limit and the free places before
+- The company limit is 50000 connected keywords by default. State the limit and the free places before
   `bulk-enroll`: when not everything fits, the places go to the keywords with the highest 28-day
   spend, and a keyword taken off still takes a place when enrolled again. Raising the limit is done on
   the Adapty side, per company, and there is no command for it; the client asks support for this and
   nothing else.
-- `set-target` and `reset-target` are budget writes of one app and country each; the target takes
-  effect at the next weekly review, and nothing is written to Apple Ads at once.
+- `set-target` and `reset-target` are writes of one app and country each, for keywords and budgets alike:
+  keywords move their target from their next check, budgets from the next weekly review, and nothing
+  is written to Apple Ads at once.
 - A bid above the cap is not cut at enrollment. It can be cut later while the keyword is tested, if
   taps cost more than the cap. The cap limits raises only while the keyword ramps and is tested; a
   `working` or `provisional` keyword may be bid above it.
@@ -160,7 +162,9 @@ Never combine an autopilot change with a manual bid or budget change in one conf
    take the campaign id from `asa campaigns list`.
 4. Read back and compare. After `set-target` or `reset-target`: `client_target_cpp` in `candidates`
    (once; it is slow), in the account currency, or `null` after a reset; the budget stays as it is
-   until the next weekly review. After `bulk-enroll`: the counts and skip reasons of `bulk-status`.
+   until the next weekly review. After `set-target`, `keyword-autopilot list` shows
+   `final_target_cpp` and `target_source: client` for the keywords of that app and country; `target_cpp`
+   in effect reaches it within a few checks. After `reset-target`, `target_source` is `enrollment`. After `bulk-enroll`: the counts and skip reasons of `bulk-status`.
    After unenroll: `enabled: false`, `disabled_reason: unenrolled`. After enroll:
    `ramp`, the target and cap in the account currency, and an unchanged Apple bid (or
    `awaiting_activation` if the keyword is not active in an enabled campaign). After exclude: the
@@ -193,7 +197,8 @@ restores the old test. requires_confirmation: true.
 - Excluding to "undo" a budget change: exclude restores nothing.
 - The wrong id type for `enroll` or `unenroll`; a number in another currency than the account's.
 - A budget target moved by 15 % or more without saying the pair skips a review; promising a target
-  change will move budgets at once, or that keywords can change target in steps.
+  change will move budgets at once; unenrolling and enrolling to change a keyword target where a client
+  target exists, or `set-target` described as budget-only.
 - `bulk-enroll` without naming the company limit and the free places.
 
 ## Related playbooks
