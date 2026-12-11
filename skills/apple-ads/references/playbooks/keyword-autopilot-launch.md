@@ -22,7 +22,7 @@ For Apple Ads terms (ad groups, bids, bid strategy, ad placements) see `../apple
 
 - `autopilot-readiness.md` is done and the user gave or confirmed a target for every keyword to enroll.
 - The user names the keywords, the country of each, and who owns their bids from now on.
-- The user wants enrolled keywords moved from dry run to Live (the mode gate).
+- The user wants the keywords of an app moved from dry run to Live (the mode gate).
 
 ## Do not apply when
 
@@ -53,10 +53,12 @@ user edits by hand, until that is settled. Enroll an inactive keyword only with 
 
 ## The mode gate
 
-Read `asa keyword-autopilot status` before the first enrollment. It shows `enabled`, `dry_run` (the
-stored choice), `mode` (the effective mode; it reads `dry_run` while the autopilot is off or
-`live_available` is false) and `live_available`. A company that never changed it is on and in dry run.
-Tell the user the mode in plain words and get an explicit yes before the first enrollment:
+Read `asa keyword-autopilot status` before the first enrollment. It shows `enabled`, `apps` (`adam_id`
+and `mode` of each app) and `live_available`. The mode is per app: an app with no stored mode, or a new
+one, is in Preview (`dry_run`), and a company can mix Live and Preview apps. Read the mode of the
+keyword's app from `apps`, not from the company `dry_run` / `mode`, which read Live when any app is
+Live. An app reads `dry_run` while the autopilot is off or `live_available` is false. Tell the user
+the mode of that app in plain words and get an explicit yes before the first enrollment:
 
 - in dry run an enrollment changes nothing in Apple Ads: decisions are only logged, marked "(dry run:
   not sent to Apple)". A pause decided there is not applied, the keyword stays under review, and the
@@ -64,12 +66,16 @@ Tell the user the mode in plain words and get an explicit yes before the first e
   from enrollment, so a long dry run uses test time without a bid placed;
 - enrolling does not change the bid on the spot; the autopilot counts only from enrollment.
 
-Moving keywords to Live is its own write (`asa keyword-autopilot update --mode live`) with its own
-confirmation, only after the user has read dry-run decisions for their keywords. State what Live does:
-bids change from the next run (every keyword in `ramp` is raised step by step toward the cap, also in
-a paused ad group), keywords can be paused, nothing is resumed, and nothing decided in dry run is
-replayed. The way back: `--mode dry_run` stops further writes and restores nothing. If `live_available`
-is false, Live cannot be chosen yet; the agent cannot change that, so do not retry.
+Moving keywords to Live is per app and its own write: pick the app or apps with the user, then run
+`asa keyword-autopilot update --mode live --adam-id <id>` for each. `--all-apps` only when the user
+asked for every app; `--mode` alone is refused. It has its own confirmation, only after the user has
+read dry-run decisions for that app's keywords; read `apps` back and check the app reads `live`. State
+what Live does: bids change from the next run (every keyword in `ramp` is raised step by step toward
+the cap, also in a paused ad group), keywords can be paused, nothing is resumed, and nothing decided in
+dry run is replayed. The way back: `--mode dry_run` for the app stops further writes and restores
+nothing. An app writes to Apple Ads only when Live is open for the company, the autopilot is on and the
+app is Live. `--enable` / `--disable` keep every app's mode and cannot be combined with `--mode`. If
+`live_available` is false, Live cannot be chosen yet; the agent cannot change that, so do not retry.
 
 ## Company limit
 
@@ -187,7 +193,7 @@ target or cap is not a retry: it goes through `autopilot-tuning.md`.
 - `apple_bid` and `apple_status` are as last synced, not a live Apple read. If the user doubts them,
   ask them to look in Apple Ads.
 - `status` alone does not prove what happened in Apple Ads: in dry run stage and `tier` also move,
-  while a pause is only logged. Read the mode from `keyword-autopilot status`. `operation_id` is not in the table output of `decisions`; it is in the
+  while a pause is only logged. Read the app's mode from `apps` in `keyword-autopilot status`. `operation_id` is not in the table output of `decisions`; it is in the
   `--json` answer. With `--json`, an `operation_id` means a change was sent to Apple Ads; its absence,
   or a text ending "not sent to Apple" (a dry run or a dropped change), means it was not. A change
   Apple refused shows later as an alert that applying failed, and the keyword goes to `human_review`.
@@ -201,7 +207,7 @@ target or cap is not a retry: it goes through `autopilot-tuning.md`.
 
 ## Output
 
-The proposal (with the company limit and free places), the mode from `status` and the user's yes, the
+The proposal (with the company limit and free places), the mode of the app from `apps` in `status` and the user's yes, the
 operation result by reason (connected, skipped and why, places taken), one line per single enrollment
 with the readback result, and the keywords not enrolled with the reason. State the currency next to
 every number.
@@ -233,6 +239,8 @@ by hand from the previous bid.
 - Enrolling a keyword that a rule or a person also edits; the two work against each other.
 - Unenrolling and enrolling in a loop to "reset" a keyword; each cycle loses the test.
 - Passing a targeting keyword id where an autopilot id is expected, or the reverse.
+- Reading an app's mode from the company `dry_run` / `mode`, or using `--all-apps` when the user named
+  one app.
 
 ## Related playbooks
 

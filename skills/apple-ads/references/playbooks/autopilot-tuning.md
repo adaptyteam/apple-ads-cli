@@ -55,8 +55,8 @@ Read the current state first (`keyword-autopilot list` or `get`, `budget-autopil
 | Keyword should leave the autopilot | Unenroll | No Apple Ads call: bid and status stay; a paused keyword stays paused; history stays, row stays with `enabled: false`; repeating is harmless | Enroll again; restarts the test |
 | Campaign should leave the budget autopilot | Exclude it | Budget stays; applied changes are not reverted; open unsent changes are cancelled; the spend guard skips it | Include it; the next weekly run decides |
 | Campaign excluded after an outside change | Leave it excluded, or include it | Nothing was reverted. Including does not manage it at once | Exclude again |
-| Budget autopilot should stop writing | Set the mode to dry run | Stops further writes; restores nothing | Live gate in `budget-autopilot-launch.md` |
-| Budget autopilot should be off | Disable it; if it was Live, also set dry run | Same; restores nothing. Disabling keeps the stored `dry_run`: if it was Live, a later enable goes Live again | Turn-on in `budget-autopilot-launch.md` |
+| Budget autopilot should stop writing for one app, or for all | `update --mode dry_run` with `--adam-id`, or `--all-apps` only if the user asked for all apps | Stops further writes for those apps and releases their campaign locks; restores nothing. Other apps keep their mode | Live gate in `budget-autopilot-launch.md` |
+| Budget autopilot should be off | Disable it; if any app was Live and should not return to Live, first set those apps to dry run | Same; restores nothing. Disabling keeps every app's mode: a later enable puts the apps stored as Live back to Live | Turn-on in `budget-autopilot-launch.md` |
 
 The keywords move toward a new target by themselves, at most 15 % per check, so a large move is already gradual for them. The budget side is different: a change of 15 % or more makes the pair skip
 one weekly review. When the user wants a much larger move, propose steps, each at most 15 % and two to
@@ -86,19 +86,22 @@ restarts the test.
 - A bid above the cap is not cut at enrollment. It can be cut later while the keyword is tested, if
   taps cost more than the cap. The cap limits raises only while the keyword ramps and is tested; a
   `working` or `provisional` keyword may be bid above it.
-- Read the keyword mode first (`asa keyword-autopilot status`). In dry run an enroll moves no real bid
-  and a pause is only logged; in Live it can. `keyword-autopilot update` (`--enable` or `--disable`,
-  `--mode dry_run` or `live`) is company-wide and separate from the budget one: one write, its own
-  confirmation, read `status` back. `--mode dry_run` stops further writes and restores nothing; Live
-  follows the gate in `keyword-autopilot-launch.md`.
+- Read the mode of the keyword's app first (`apps` in `asa keyword-autopilot status`). In Preview an
+  enroll moves no real bid and a pause is only logged; in Live it can. The mode is per app and
+  separate from the budget one: `keyword-autopilot update --mode dry_run` or `live` takes `--adam-id`
+  (one app) or `--all-apps` (only when the user asked for all apps); `--mode` alone is refused.
+  `--enable` / `--disable` turn the company part on or off, keep every app's mode and cannot be
+  combined with `--mode`. One write, its own confirmation, read `apps` back. `--mode dry_run` stops
+  further writes and restores nothing; Live follows the gate in `keyword-autopilot-launch.md`.
 - `include` answers success even when nothing was excluded: read `fronts` first.
-- Budget `update` sets two things, on or off and the mode. `--mode` alone keeps on or off, so on a
-  company that is off it changes only the stored mode. The stored choice is `dry_run` in `status`;
-  `mode` is the effective mode and reads `dry_run` for any company that is off or while
-  `live_available` is false, so never read the stored choice from `mode`. Read `status` back after
-  every `update` and check `enabled` and `dry_run`.
-- Turning the budget autopilot off or to dry run: open changes that are not yet being sent are not
-  sent. Exclusions stay stored. Turning budgets off does not stop the keyword autopilot, and the other
+- Budget `update` sets two things, on or off (company) and the mode (per app). `--mode` needs
+  `--adam-id` or `--all-apps` and keeps on or off, so on a company that is off it changes only the
+  stored mode of the app. An app's `mode` in `apps` is the effective one and reads `dry_run` for any
+  company that is off or while `live_available` is false: a stored Live is not visible then. Read
+  `status` back after every `update` and check `enabled` and the `apps` you changed.
+- Turning the budget autopilot off, or an app to Preview: its open changes that are not yet being sent
+  are not sent. Switching an app to Preview restores nothing; bids and budgets the autopilot changed
+  stay. Exclusions stay stored. Turning budgets off does not stop the keyword autopilot, and the other
   way round.
 
 ## What is lost and what is never restored
@@ -123,7 +126,7 @@ Before any ordinary write on an enrolled keyword or a managed campaign, read `ke
 - A manual resume of a keyword the autopilot paused leaves it `paused` and unmanaged, so nobody watches
   its spend.
 - A manual budget or status change of a managed campaign while Live excludes it
-  (`excluded.reason: external_change`); nothing is reverted. In dry run changes are not tracked.
+  (`excluded.reason: external_change`); nothing is reverted. In Preview changes are not tracked.
   The exception: resuming a campaign the spend guard paused does not exclude it, and the same pause
   can come back.
 
@@ -169,7 +172,7 @@ Never combine an autopilot change with a manual bid or budget change in one conf
    `ramp`, the target and cap in the account currency, and an unchanged Apple bid (or
    `awaiting_activation` if the keyword is not active in an enabled campaign). After exclude: the
    front's `excluded` field. After include the CLI returns only an acknowledgement, and absence from
-   `fronts` is expected until the next weekly run. After `update`: `enabled` and `dry_run` in `status`.
+   `fronts` is expected until the next weekly run. After `update`: `enabled` and the `apps` modes in `status`.
 5. Report partial or failed writes by entity. Never rerun an ambiguous write with a new key.
 
 ## Output

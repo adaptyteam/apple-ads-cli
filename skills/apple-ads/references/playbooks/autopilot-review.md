@@ -38,9 +38,10 @@ Apple Ads terms (campaign roles, bid strategy, ad placement, Search Match) see `
 ## Read plan
 
 Cheapest calls first; limits are in "Request budgets" of the reference.
-0. `keyword-autopilot status` once: `enabled`, `effective_enabled`, `dry_run`, `mode`, `live_available`.
-   `dry_run` is the stored choice; `mode` is the effective mode and reads `dry_run` while the autopilot
-   is off or `live_available` is false.
+0. `keyword-autopilot status` once: `enabled`, `effective_enabled`, `apps` (`adam_id`, `mode`),
+   `live_available`. A company can mix Live and Preview apps: read an app's mode from `apps`, not from
+   the company `dry_run` / `mode`, which read Live when any app is Live; `list` rows carry their
+   app's `mode` too. An app reads `dry_run` while the autopilot is off or `live_available` is false.
 1. One `keyword-autopilot list` for the scope: `status`, `tier`, `paused_code`, `enabled`,
    `disabled_reason`, the cap, the currency, the Apple bid as last synced and `apple_status`. Filter by
    `status` or `paused_code` instead of paging everything.
@@ -60,10 +61,11 @@ Cheapest calls first; limits are in "Request budgets" of the reference.
   group under a custom product page A/B test, looks like. If a keyword stays in `ramp` and
   `last_tick_at` in `list` does not move, the finding is "nothing runs for this keyword": the user
   checks with Adapty.
-- Read the mode from `keyword-autopilot status` and state it. In dry run nothing is sent to Apple Ads;
+- Read the mode of each app in scope from `apps` of `keyword-autopilot status` and state it. In
+  Preview (dry run) nothing is sent to Apple Ads;
   a decision text ends with "(dry run: not sent to Apple)". Stage (`ramp` to `learning`), `tier` and
-  the test window still advance in dry run, and the window counts from enrollment, so a long dry run
-  uses up test time without a bid placed. A pause decided in dry run is only logged: the keyword stays
+  the test window still advance in Preview, and the window counts from enrollment, so a long Preview
+  uses up test time without a bid placed. A pause decided in Preview is only logged: the keyword stays
   under review, not `paused`, and the same pause can repeat at later runs. In Live, compare
   `apple_status` and the Apple bid with the decision, and say that these two are a synced copy, not a
   live read.
@@ -124,12 +126,18 @@ through the handover to `autopilot-tuning.md`.
 ## Budget part
 
 - `status`: `enrolled` (false means the company is not connected; `budget-autopilot-launch.md`
-  connects it, in dry run), `enabled`, `dry_run`,
-  `mode`, `live_available`, the last weekly run, `next_run_at`, `next_guard_check_at`, and the spend
-  guard alerts of the last 7 days. `dry_run` is the stored choice; `mode` is the effective mode and
-  reads `dry_run` for any company that is off or while `live_available` is false. Report all four.
-- In `dry_run` decisions are plans (`execution_status: dry_run`); nothing was written to Apple Ads.
-  In Live read `execution_status`: `applied`, `failed`, `retry_wait` and `planned` differ.
+  connects it, in dry run), `enabled`, `apps` (`adam_id`, `mode`), `live_available`, the last weekly
+  run, `next_run_at`, `next_guard_check_at`, and the spend guard alerts of the last 7 days. Report
+  `enabled`, the mode of each app from `apps` and `live_available`; an app reads `dry_run` for a
+  company that is off or while `live_available` is false. The company `dry_run` / `mode` read Live
+  when any app is Live, so they hide a mixed company.
+- In Preview decisions are plans (`execution_status: dry_run`); nothing was written to Apple Ads. A
+  decision carries the mode it was made in, and a `fronts` row the mode of its app. In Live read
+  `execution_status`: `applied`, `failed`, `retry_wait` and `planned` differ.
+- Budget moves only between campaigns of apps in the same mode: Live apps with Live, Preview with
+  Preview. A Live app with a single campaign gets no transfer, and a planned transfer whose app went
+  to Preview before it was sent is not sent; do not read either as a fault. Campaigns of a Live app
+  are locked, those of a Preview app are released.
 - `fronts`: one row per managed or excluded campaign. `cpp`, `payers`, `spend` and `target_cpp` are as
   of the last weekly run, not live; budgets come from the synced copy. State the currency next to
   every amount. All amounts are in the Apple Ads account currency (`currency` of the row; `null` means
@@ -187,7 +195,7 @@ bid, pause or budget change: the autopilot adopts, excludes or ignores the entit
 ## Output
 
 Follow the skill's analysis contract, then a short "Needs you" list: only items needing a user
-decision, each with entity, observed state and playbook. State the keyword mode, that `apple_status` and the Apple bid
+decision, each with entity, observed state and playbook. State the mode of each app, that `apple_status` and the Apple bid
 are a synced copy, and the currency next to every amount. Propose
 no cap, bid or budget; a target only as offered in `autopilot-readiness.md`, for the user to confirm,
 and the user's own number is always accepted.
