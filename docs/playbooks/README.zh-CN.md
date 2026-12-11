@@ -17,6 +17,7 @@
 | 否定关键词挖掘 | 在不伤害有效意图的前提下拦截无关或归属错误的流量 | [`negative-keyword-hygiene.md`](../../skills/apple-ads/references/playbooks/negative-keyword-hygiene.md) |
 | CPP 路由 | 将查询意图匹配到现有的自定义产品页面和广告 | [`creative-setup.md`](../../skills/apple-ads/references/playbooks/creative-setup.md) |
 | 超支应急 | 用最小的正确动作止血 | [`runaway-spend.md`](../../skills/apple-ads/references/playbooks/runaway-spend.md) |
+| 预算顾问周检 | 与用户逐条决定每个预算建议，每次只处理一家公司，并查看第 3 天和第 7 天的结果 | [`budget-advisor-weekly.md`](../../skills/apple-ads/references/playbooks/budget-advisor-weekly.md) |
 | 通用电视遥控器 | 一份完整的垂类指南 | [`utility-tv-remote.md`](../../skills/apple-ads-strategy/references/verticals/utility-tv-remote.md) |
 
 > 各篇操作手册的翻译尚在进行中，目前仅翻译了索引页。本仓库的规则是：面向人的页面翻译，面向智能体的指令保持英文。

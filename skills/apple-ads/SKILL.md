@@ -1,6 +1,6 @@
 ---
 name: apple-ads
-description: Use when operating a connected Apple Ads account through the Adapty CLI — weekly check-ins, cohort and keyword bid reviews, competitor keyword opportunities from Market Intelligence, search-term harvesting, negative-keyword mining, CPP routing, bids, budgets, keywords, campaigns, and rule automations. Also use it to set up, check or tune the Adapty Autopilot: putting keywords or campaigns on autopilot, the autopilot target, preview or live mode, and what the autopilot decided. Requires the adapty CLI and an Adapty account. Use apple-ads-audit for read-only account health or live structure diagnostics, and apple-ads-strategy for planning without an account.
+description: Use when operating a connected Apple Ads account through the Adapty CLI — weekly check-ins, cohort and keyword bid reviews, competitor keyword opportunities from Market Intelligence, search-term harvesting, negative-keyword mining, CPP routing, bids, budgets, keywords, campaigns, and rule automations. Also use it to set up, check or tune the Adapty Autopilot: putting keywords or campaigns on autopilot, the autopilot target, preview or live mode, and what the autopilot decided. Also use it for the budget advisor — its budget recommendations, applying or dismissing one, and its day 3 and day 7 results. Requires the adapty CLI and an Adapty account. Use apple-ads-audit for read-only account health or live structure diagnostics, and apple-ads-strategy for planning without an account.
 license: MIT
 ---
 
@@ -17,6 +17,8 @@ Open the reference a workflow names before running its commands:
   `competitors summary`.
 - `references/INDEX.md` — the Adapty Autopilot. Any autopilot request starts with
   `playbooks/autopilot-readiness.md`, before any autopilot read or change.
+- `references/playbooks/budget-advisor-weekly.md` — the budget advisor: its recommendations, apply,
+  dismiss and the day 3 and day 7 results (workflow 11).
 
 ## Preflight — always, every session
 
@@ -350,6 +352,16 @@ the endpoint covers the last full month and every country. Compare those terms w
 active, paused, and negative keyword inventory. Never claim competitor bids, spend, conversions, or
 profitability from this data. Keyword creation is a separately confirmed step. →
 `references/playbooks/keyword-opportunity.md`.
+
+**11. Budget advisor.** What the advisor recommends, apply or dismiss a recommendation, how an
+applied one did. It advises once a day and changes nothing until the user applies one
+recommendation; the budget autopilot moves budgets by itself, so never offer one as the other. Read
+`budget-advisor summary` → `list` → `get <id>`; apply or dismiss only after naming each campaign's
+budget now and after and getting the yes, then run the command `get` printed, with `--yes`. A
+campaign with a live recommendation gets no manual budget change. A `404` "Budget advisor is not
+enabled for this company" means the company is not in its beta: say so and stop. →
+`references/playbooks/budget-advisor-weekly.md` and `references/asa-management.md`,
+`## Budget advisor`.
 
 ## Anything not covered here
 

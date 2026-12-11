@@ -24,7 +24,7 @@ no changes; forcing a thin row into a decision is a failure.
 - The user has not selected a performance goal and only wants a report → return outliers without a
   mutation proposal.
 - The question is campaign budget allocation → keep it as a separate decision; this playbook does
-  not implement budget changes.
+  not implement budget changes. The budget advisor's recommendations → `budget-advisor-weekly.md`.
 - The cohort is too young for the selected subscription model → `cohort-roas.md`, then wait.
 
 ## Required inputs
