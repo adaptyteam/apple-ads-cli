@@ -3,7 +3,7 @@ title: Weekly budget advisor pass
 intent: user wants to go through the budget advisor's recommendations for a company, decide each one, and see how earlier decisions did
 kind: procedural
 risk: writes-money
-requires: { cli: ">=0.47.0", subscription: true }
+requires: { cli: ">=0.48.0", subscription: true }
 uses: [asa whoami, asa budget-advisor summary, asa budget-advisor list, asa budget-advisor get, asa budget-advisor apply, asa budget-advisor dismiss, asa budget-advisor journal]
 time: ~20 min per company
 ---
@@ -39,6 +39,12 @@ apply the user confirmed. Command syntax: `../asa-management.md`, `## Budget adv
 - The client's monthly budget headroom, if any. Raises add spend; without a stated limit, show the extra
   spend and let the user decide, never assume there is room.
 - Whether the user wants insurance on raises by default. Ask once per company.
+
+## Before the first read
+
+`adapty asa budget-advisor --help` must list `summary`, `list`, `get`, `apply`, `dismiss` and `journal`. A
+CLI without the `budget-advisor` topic predates the advisor: say so, ask the user to update it
+(`npm install -g adapty@latest`) and stop; never stand in for an advisor command with another one.
 
 ## One company at a time
 
@@ -130,7 +136,10 @@ reasons. Never convert between the campaign's currency and USD.
    `handled_elsewhere` or `other`, and a comment when it helps the next pass. It changes no budget and hides
    the advice for 14 days.
 4. A refusal (a 4xx of the service, or one the CLI finds on the card, exit 4) sends nothing: read the message,
-   show the new card it carries, ask again.
+   show the new card it carries, ask again. One 4xx is not a refusal: `409 cli_idempotency_in_progress` means
+   the first call with this key is still running and may change a budget. Never send a new apply for it: wait
+   a minute, then run the repeat command the CLI printed before the request (the same key) once more, which
+   gets the stored answer, or read `get` and the journal.
 5. **A server error to a write** (500, 502, 503 or 504; also exit 4) is not a refusal. A write may have landed:
    the donor of a move may already have its new budget. The server keeps no answer for a 5xx and releases the
    idempotency key, so repeating the command runs the apply again instead of replaying it. Never repeat it.
@@ -147,7 +156,8 @@ reasons. Never convert between the campaign's currency and USD.
 `journal --followups` over the last 14 days (or since the previous pass), then `get` for any row the user
 asks about. For every raise or move closed as applied, dismissed or expired, the advisor writes what the
 campaigns did 3 and 7 days after the apply day (or the issue day, when not applied), about two days after each
-window ends.
+window ends. A move between campaigns in different currencies is the exception: it cannot be applied here and
+gets no results (`get` says "not counted"); never promise or wait for them.
 
 - Per campaign compare spend a day, installs, paying users and revenue of the 7 days before with the days
   after, and the days that spent 90% of the budget.
