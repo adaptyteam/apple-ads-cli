@@ -17,6 +17,7 @@ The authoritative copies live under `skills/`, and these are generated from them
 | Negative keyword mining | block irrelevant or misowned traffic without harming valid intent | [`negative-keyword-hygiene.md`](../../skills/apple-ads/references/playbooks/negative-keyword-hygiene.md) |
 | CPP routing | match query intent to an existing Custom Product Page and ad | [`creative-setup.md`](../../skills/apple-ads/references/playbooks/creative-setup.md) |
 | Runaway spend | stop the bleeding with the smallest correct action | [`runaway-spend.md`](../../skills/apple-ads/references/playbooks/runaway-spend.md) |
+| Budget advisor pass | decide each budget recommendation with the user, one company at a time, and read the day 3 and day 7 results | [`budget-advisor-weekly.md`](../../skills/apple-ads/references/playbooks/budget-advisor-weekly.md) |
 | Universal TV Remote | a full vertical guide, end to end | [`utility-tv-remote.md`](../../skills/apple-ads-strategy/references/verticals/utility-tv-remote.md) |
 
 > Translations of the individual playbooks are pending. Only the index is translated so far —

@@ -17,6 +17,7 @@ Yetkili kopyalar `skills/` altındadır; bu sayfa onlardan üretilir.
 | Negatif madenciliği | geçerli amacı bozmadan ilgisiz veya yanlış sahiplenilmiş trafiği engelleme | [`negative-keyword-hygiene.md`](../../skills/apple-ads/references/playbooks/negative-keyword-hygiene.md) |
 | CPP yönlendirme | sorgu amacını mevcut bir Özel Ürün Sayfası ve reklamla eşleştirme | [`creative-setup.md`](../../skills/apple-ads/references/playbooks/creative-setup.md) |
 | Kontrolsüz harcama | en küçük doğru hamleyle kanamayı durdurma | [`runaway-spend.md`](../../skills/apple-ads/references/playbooks/runaway-spend.md) |
+| Bütçe danışmanı turu | her bütçe önerisine kullanıcıyla birlikte karar verme, her seferinde tek şirket, ve 3. ile 7. gün sonuçlarını okuma | [`budget-advisor-weekly.md`](../../skills/apple-ads/references/playbooks/budget-advisor-weekly.md) |
 | Evrensel TV kumandası | uçtan uca eksiksiz bir dikey rehber | [`utility-tv-remote.md`](../../skills/apple-ads-strategy/references/verticals/utility-tv-remote.md) |
 
 > Oyun kitaplarının kendi çevirileri henüz yapılmadı; şimdilik yalnızca dizin çevrildi. Bu deponun
