@@ -3,7 +3,7 @@ title: Weekly budget advisor pass
 intent: user wants to go through the budget advisor's recommendations for a company, decide each one, and see how earlier decisions did
 kind: procedural
 risk: writes-money
-requires: { cli: ">=0.48.0", subscription: true }
+requires: { cli: ">=0.49.0", subscription: true }
 uses: [asa whoami, asa budget-advisor summary, asa budget-advisor list, asa budget-advisor get, asa budget-advisor apply, asa budget-advisor dismiss, asa budget-advisor journal]
 time: ~20 min per company
 ---
