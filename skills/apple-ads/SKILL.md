@@ -356,8 +356,9 @@ profitability from this data. Keyword creation is a separately confirmed step. �
 **11. Budget advisor.** What the advisor recommends, apply or dismiss a recommendation, how an
 applied one did. It advises once a day and changes nothing until the user applies one
 recommendation; the budget autopilot moves budgets by itself, so never offer one as the other. Read
-`budget-advisor summary` → `list` → `get <id>`; apply or dismiss only after naming each campaign's
-budget now and after and getting the yes, then run the command `get` printed, with `--yes`. A
+`budget-advisor summary` → `list` → `get <id>`; run the command `get` printed without `--yes`: it changes
+nothing and prints the service's preview (each campaign's budget before and after, the rules) and the
+command that confirms it. Show the preview, get the yes, then run that command. A
 campaign with a live recommendation gets no manual budget change. A `404` "Budget advisor is not
 enabled for this company" means the company is not in its beta: say so and stop. →
 `references/playbooks/budget-advisor-weekly.md` and `references/asa-management.md`,

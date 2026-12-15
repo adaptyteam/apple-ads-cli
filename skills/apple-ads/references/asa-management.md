@@ -1,4 +1,4 @@
-<!-- GENERATED — synced from adaptyteam/adapty-cli@18bd62f (docs/agent/asa-management.md). Do not edit here.
+<!-- GENERATED — synced from adaptyteam/adapty-cli@v0.49.0 (docs/agent/asa-management.md). Do not edit here.
      Edits are overwritten by .github/workflows/sync-from-cli.yml on the next CLI release. -->
 
 # Apple Search Ads — Managing Campaigns
@@ -266,15 +266,15 @@ state, enroll one keyword, connect a whole ad group or campaign in one backgroun
 
 | Command | Flags | Notes |
 |---|---|---|
-| `asa keyword-autopilot list` | optional `--status` (repeatable), `--paused-code` (repeatable), `--enabled` / `--no-enabled`, `--page` (default `1`), `--page-size` (default `50`, max `200`) | Enrolled keywords, most recently updated first, with `status`, `tier`, `paused_code`, the Apple bid as last synced and the last decision. `target_cpp` and `cap` are the ones in effect at the last check; `final_target_cpp` is the target the keyword moves toward, by at most 15% per check, and `target_source` says where it comes from: `client` (the client's own target for the app and country) or `enrollment` (the target the keyword was enrolled with). Each row carries the app's `mode` (`live` / `dry_run`). Each row's `internal_id` is the **autopilot keyword id** the other commands take. `--enabled` keeps the keywords the autopilot manages, `--no-enabled` the ones it does not manage: unenrolled, awaiting activation, or paused by you in Apple Ads; omit both for all. |
+| `asa keyword-autopilot list` | optional `--status` (repeatable), `--paused-code` (repeatable), `--enabled` / `--no-enabled`, `--page` (default `1`), `--page-size` (default `50`, max `200`) | Enrolled keywords, most recently updated first, with `status`, `tier`, `paused_code`, the Apple bid as last synced and the last decision. `target_cpp` and `cap` are the ones in effect at the last check; `final_target_cpp` is the target the keyword moves toward, by at most 15% per check, and `target_source` says where it comes from: `client` (the client's own target for the app and country) or `enrollment` (the target the keyword was enrolled with). Each row carries the app's `mode` (`live` / `dry_run` / `off`). Each row's `internal_id` is the **autopilot keyword id** the other commands take. `--enabled` keeps the keywords the autopilot manages, `--no-enabled` the ones it does not manage: unenrolled, awaiting activation, or paused by you in Apple Ads; omit both for all. |
 | `asa keyword-autopilot get <keyword-id>` | positional autopilot keyword id | One keyword's card: enrollment, current epoch (the span since the last bid change, with its spend and funnel counts) and its recent decisions; the card carries the app's `mode`. |
 | `asa keyword-autopilot enroll` | `--targeting-keyword`, `--target-cpp`; optional `--cap`, `--country`, `--aggressiveness` | Enrolls one Apple Ads keyword. `--targeting-keyword` is the **targeting keyword id** (`internal_id`) from `asa keywords list`, not an autopilot keyword id. |
 | `asa keyword-autopilot eligibility` | `--targeting-keyword` (repeatable, 1 to 200); optional `--target-cpp`, `--country`, both applied to every keyword | Checks which keywords can be enrolled. Reads only and enrolls nothing, so there is no confirmation prompt. One line per keyword: `eligible`, or `not eligible` with a `reason`, and `default_cap` when it is returned. |
 | `asa keyword-autopilot bulk-enroll` | exactly one of `--ad-group` and `--campaign` (UUID), `--target-cpp`; optional `--country`, `--aggressiveness`, `--no-wait`, `--poll-interval` (default `5`), `--timeout` (default `900`) | Connects every eligible keyword of the ad group or campaign as one background operation, then waits and prints the summary. There is no `--cap`: the cap is computed as for a single enroll. See "Enrolling an ad group or a campaign". |
 | `asa keyword-autopilot bulk-status <operation-id>` | positional operation id | Reads one enrollment operation: status, `considered`, `enrolled`, `ranked_without_spend`, `company_limit`, `connected_total` and one line per skip reason. `--json` is the server answer unchanged. |
 | `asa keyword-autopilot unenroll <keyword-id>` | positional autopilot keyword id | Takes the keyword off the autopilot. |
-| `asa keyword-autopilot status` | none | Whether the keyword autopilot is on and the mode of each app: `enabled`, `apps` (`adam_id`, `mode` `dry_run` / `live`, `updated_at`, `updated_by`; `mode` is the effective one: while the autopilot is off or Live is closed, every app reads `dry_run` even if its stored choice is Live), `dry_run` and `mode` of the company (`live` when any app is Live), `effective_enabled`, `live_available`, `settings_updated_at`, `settings_updated_by`. |
-| `asa keyword-autopilot update` | `--enable` or `--disable`; or `--mode` (`dry_run` / `live`) with `--adam-id` (one app) or `--all-apps` | Turns the keyword autopilot on or off, or sets the mode of one app or of every app. See below. |
+| `asa keyword-autopilot status` | none | Whether the keyword autopilot is on and the mode of each app: `enabled`, `apps` (`adam_id`, `mode` `dry_run` / `live` / `off`, `updated_at`, `updated_by`; `mode` is the effective one: an app in Off reads `off`, and otherwise, while the autopilot is off or Live is closed, every app reads `dry_run` even if its stored choice is Live), `dry_run` and `mode` of the company (`live` when any app is Live), `effective_enabled`, `live_available`, `settings_updated_at`, `settings_updated_by`. |
+| `asa keyword-autopilot update` | `--enable` or `--disable`; or `--mode` (`dry_run` / `live` / `off`) with `--adam-id` (one app) or `--all-apps` | Turns the keyword autopilot on or off, or sets the mode of one app or of every app. See below. |
 | `asa keyword-autopilot decisions` | optional `--date-from`, `--date-to`, `--keyword`, `--severity` (`action` / `alert`, repeatable), `--limit` (default `100`, max `500`), `--offset` (max `10000`) | The decisions the autopilot made (bid changes, pauses, alerts), newest first. Each carries `text.title`, `text.saw`, `text.why` and `text.decision`, plus `bid_from` / `bid_to` or `status_from` / `status_to` where they apply. `--keyword` takes an autopilot keyword id. |
 | `asa keyword-autopilot report` | optional `--date-from`, `--date-to` (`YYYY-MM-DD`) | Per keyword for a date window: the Apple text, status, tier and the outcome numbers. The table view is a summary; `--json` carries the whole report with the daily rows. Heavy, see below and [Request budgets](#request-budgets). |
 
@@ -347,7 +347,11 @@ app with `--adam-id` (the Apple App Store ID from `asa apps list`) or of every a
 `--all-apps`; `--mode` without one of them, or together with `--enable` / `--disable`, exits 2. An app of another
 company is a 404 from the server. `--all-apps` covers the apps the autopilot drives and the apps that already have a mode; an app set up later starts in dry run. There is no "not connected" state for keywords.
 
-- `--mode live` for an app (or every app) that already reads `live`, or the autopilot already on or off: "Nothing to change: the keyword autopilot is already set this way." (exit 0), nothing sent. `--mode dry_run` is always sent: while the autopilot is off every app reads `dry_run` in `status`, also one with Live stored;
+- `--mode live` or `--mode off` for an app (or every app) that already reads that mode, or the autopilot already on or off: "Nothing to change: the keyword autopilot is already set this way." (exit 0), nothing sent. `--mode dry_run` is always sent: while the autopilot is off every app reads `dry_run` in `status`, also one with Live stored;
+- `--mode off` puts the app in Off (`enabled: false` in the body, `dry_run` kept as `status` shows it): the autopilot
+  leaves the app alone and changes no bids there; targets and settings are kept. `--mode dry_run` or `live` on an app in
+  Off sends `enabled: true` and turns it back on; on an app that is not Off the body stays `{dry_run}`, so the server
+  keeps its on/off state;
 - `--mode live` while `live_available` is `false`: error, exit 1, nothing sent;
 - Live: a warning on stderr that Live changes keyword bids and can pause keywords and never resumes one it
   paused; then, like every write, the request is printed and confirmed. On a company that is off the app's mode is
@@ -412,9 +416,9 @@ switch it.
 
 | Command | Flags | Notes |
 |---|---|---|
-| `asa budget-autopilot status` | none | State of the company: `enrolled`, `enabled`, `apps` (`adam_id`, `mode` `dry_run` / `live`, `updated_at`, `updated_by`; `mode` is the effective one: while the autopilot is off or Live is closed, every app reads `dry_run` even if its stored choice is Live), `dry_run` and `mode` of the company (`live` when any app is Live), `live_available`, last weekly run, next run and guard check, managed campaigns, open decisions and spend guard alerts of the last 7 days. |
+| `asa budget-autopilot status` | none | State of the company: `enrolled`, `enabled`, `apps` (`adam_id`, `mode` `dry_run` / `live` / `off`, `updated_at`, `updated_by`; `mode` is the effective one: an app in Off reads `off`, and otherwise, while the autopilot is off or Live is closed, every app reads `dry_run` even if its stored choice is Live), `dry_run` and `mode` of the company (`live` when any app is Live), `live_available`, last weekly run, next run and guard check, managed campaigns, open decisions and spend guard alerts of the last 7 days. |
 | `asa budget-autopilot enroll` | none | Connects the company to the budget autopilot: on, in dry run. If the company is already connected it says so and sends nothing, whatever its state (off or Live). |
-| `asa budget-autopilot update` | `--enable` or `--disable`; or `--mode` (`dry_run` / `live`) with `--adam-id` (one app) or `--all-apps` | Turns it on or off, or sets the mode of one app or of every app. See below. |
+| `asa budget-autopilot update` | `--enable` or `--disable`; or `--mode` (`dry_run` / `live` / `off`) with `--adam-id` (one app) or `--all-apps` | Turns it on or off, or sets the mode of one app or of every app. See below. |
 | `asa budget-autopilot fronts` | optional `--campaign-group`, `--adam-id` | The campaigns the autopilot manages or has excluded, with budgets, pending changes and exclusions; each front carries its app's `mode`. Not paginated. |
 | `asa budget-autopilot candidates` | optional `--adam-id`, `--country` (two-letter code), `--no-campaigns` (rows only, an empty `campaigns`; a company with hundreds of campaigns answers ~128 KB otherwise) | Per app and country: `target_cpp` (the estimated target cost per paying user, or `null` with `target_cpp_reason`), `client_target_cpp` (the target the client set, or `null`), the observed `cpp`, `spend`, `payers` and the counts of eligible campaigns and keywords, all in the row's `currency` (`null` means USD); then the campaigns, each with its own `currency`, `skip_kind` and a mixed roles hint. Slow, up to 45 seconds; see [Request budgets](#request-budgets). Works before the company is connected and writes nothing. |
 | `asa budget-autopilot decisions` | optional `--date-from`, `--date-to`, `--campaign`, `--campaign-group`, `--adam-id`, `--severity`, `--decision-kind`, `--execution-status` (the last three repeatable), `--limit` (default `20`, max `200`), `--offset` (max `10000`) | Budget transfers, skips and spend guard pauses, newest first, for a time window. Each decision carries its own `mode`, the one it was made in. |
@@ -478,9 +482,14 @@ with `--all-apps`; `--mode` without one of them, or together with `--enable` / `
 company is a 404 from the server (`--all-apps` covers the apps the autopilot drives and the apps that already have a mode; an app set up later starts in dry run). The command reads `status` first:
 
 - the company is not connected: error, exit 1, nothing sent, pointing at `asa budget-autopilot enroll`;
-- `--mode live` for an app (or every app) that already reads `live`, or the autopilot already on or off: it says
-  "Nothing to change: the budget autopilot is already set this way." and sends nothing (exit 0). `--mode dry_run` is
-  always sent: while the autopilot is off every app reads `dry_run` in `status`, also one with Live stored;
+- `--mode live` or `--mode off` for an app (or every app) that already reads that mode, or the autopilot already on or
+  off: it says "Nothing to change: the budget autopilot is already set this way." and sends nothing (exit 0).
+  `--mode dry_run` is always sent: while the autopilot is off every app reads `dry_run` in `status`, also one with Live
+  stored;
+- `--mode off` puts the app in Off (`enabled: false` in the body, `dry_run` kept as `status` shows it): the autopilot
+  leaves the app alone, its campaigns are not moved nor used as donors or receivers; targets and settings are kept.
+  `--mode dry_run` or `live` on an app in Off sends `enabled: true` and turns it back on; on an app that is not Off the
+  body stays `{dry_run}`, so the server keeps its on/off state;
 - `--mode live` while `live_available` is `false`: error, exit 1, nothing sent;
 - writes start in Live: it first lists on stderr the campaigns that go live — of that app or of every app (up to 20,
   then "and N more") — with a warning of what Live writes; then, like every write, it prints the request and asks for
@@ -542,9 +551,13 @@ budgets in Apple Ads. `check` and `early` are advice only (`advice_only`). Daily
 campaign's `currency`, as strings with two decimals; the figures of the screen (`*_usd`, the forks) are USD, and
 revenue is the predicted 180-day revenue of the cohort installed in the period. Never convert between currencies.
 
-**Apply.** The command reads the recommendation first, then prints the change and the request body and asks
-`Apply? [y/N]`. The body carries `refreshed_at`, the version of the card the change was worked out from; the server
-refuses a body whose version is not the card's (409), so nothing is applied that the person did not see.
+**Apply.** The command reads the recommendation first, then asks the service what an apply of that very body would
+set (the apply preview, a read: nothing is written), prints that and the request body, and asks `Apply? [y/N]`. The
+budgets and rules shown are the server's own: each campaign's budget before and after (for a move both campaigns,
+the receiver getting the spend the donor frees), and each rule the apply creates with its name and last day. The CLI
+works none of them out itself. The body carries `refreshed_at`, the version of the card the change was worked out
+from; the server refuses a body whose version is not the card's (409), so nothing is applied that the person did not
+see. A body the apply would refuse is refused by the preview with the same code (exit 4), before the question.
 
 - `--yes` confirms only a command that names the whole change: `--refreshed-at <version>` (as `get` prints it, an
   ISO 8601 time with its zone; `none` for a card without one), the amount (`--variant` or `--daily-budget`), and
@@ -552,11 +565,12 @@ refuses a body whose version is not the card's (409), so nothing is applied that
   `--yes`, the command prints the preview to stderr and exits 2 (`confirm_required`); the message ends with the exact
   command that confirms this change, with the caller's `--idempotency-key` if one was given. An agent shows the
   preview to the user and runs that command after the user agrees; it never builds the command itself from a later
-  read.
+  read. The confirming command sends the apply without a second preview; the server works the budgets out again
+  when it applies, and refuses a card that changed in between.
 - When the advice was issued again since that version (compared to the microsecond), the command sends nothing and
   exits 4 (`budget_advisor_recommendation_not_open_error`, the new version in `error.data.refreshed_at` under
-  `--json`); the message says what an apply of the card as it is now would do, with the command for it. Show it to
-  the user again.
+  `--json`); the message says what an apply of the card as it is now would do and gives the command, without
+  `--yes`, that previews it: run that command, show its preview to the user, and confirm with the command it prints.
 - It also sends nothing, with exit 4 and the code the server would answer, when the recommendation is closed
   (`applied`, `dismissed`, `expired`: `budget_advisor_recommendation_not_open_error`), advice only or cross-currency
   (`budget_advisor_not_applicable_error`), for a variant the advice does not offer
@@ -566,46 +580,46 @@ refuses a body whose version is not the card's (409), so nothing is applied that
 - `--daily-budget` is the new budget of the campaign of the advice (for a move, the donor; the receiver gets the
   spend that frees): a raise must stay above the current budget and at most double it, a donor must stay below its
   budget and keep at least half (`422 budget_advisor_daily_budget_out_of_bounds_error`). The preview of a move with an
-  own amount shows the receiver's new budget as the server works it out: the donor's daily spend S is the `move`
-  variant's donor budget / 0.8, the donor spends at most its budget B, so an own amount X frees min(S, B) − X (never
-  below zero), added to the receiver's budget and rounded to the cent half to even (80 → 72 with S = 80 gives the
-  receiver 50 → 58).
+  own amount shows the receiver's new budget as the server works it out; a receiver whose budget stays (an own amount
+  that frees none of the donor's spend) is shown as `stays at … (not sent)`.
   A raise above +40% gets the warning `above_step_max`: the command calls it applied only when Apple took the leg that
   receives it, not applied when Apple refused it, and not known when Apple's answer was lost.
 - **Unfinished apply.** When the last apply is unfinished (status `partial` or `applying`: a leg applied or with a
   lost answer), the server does not start a new one: the next apply finishes that one, at its budget and with the
   rule set it asked for (insurance, season return or none; only when it asked for none, with the one the new body
-  asks). The service does not show which rule set an unfinished apply asked for, so the preview names the apply
-  (`action_id`, when and via what it started) and says so, and the confirmation must name it with
-  `--resume <action_id>`. A confirmed new apply (`--yes` without `--resume`) over an unfinished apply is not sent:
-  exit 4, `budget_advisor_apply_unfinished_error`, `error.data.unfinished_action_id`, with the preview of the finish
-  and its command; show it to the user. `--resume` naming an apply that is no longer the unfinished one exits 4
-  (`budget_advisor_recommendation_not_open_error`) with what the card would do now. A finish sets the budgets of the
-  apply it finishes, not the recommended ones: `get`, the preview and the refusals list each campaign of that apply
-  from `last_action.legs`, before → after, with what is already changed (checked to still be there), what has a lost
-  answer or none recorded yet (an apply that stopped or still runs: it may have changed, read at Apple) and what is
-  still to do (refused or not sent). The amount of a finish is
+  asks). The preview names the apply (`action_id`, when and via what it started) and the rules the server creates
+  when it finishes it, or why it creates none (rules run as the account that asked for them, or their run time has
+  passed); the confirmation must name the apply with `--resume <action_id>`. A confirmed new apply (`--yes` without
+  `--resume`) over an unfinished apply is not sent: exit 4, `budget_advisor_apply_unfinished_error`,
+  `error.data.unfinished_action_id`, with the budgets of that apply and the command, without `--yes`, that previews its
+  finish; run it and show its preview to the user. `--resume` naming an apply that is no longer the unfinished one
+  exits 4 (`budget_advisor_recommendation_not_open_error`) with what the card would do now. A finish sets the budgets
+  of the apply it finishes, not the recommended ones: `get` and the refusals list each campaign of that apply from
+  `last_action.legs`, the preview from the server's answer, before → after, with what is already changed (checked to
+  still be there), what has a lost answer or none recorded yet (an apply that stopped or still runs: it may have
+  changed, read at Apple; the preview counts an apply that died as a lost answer) and what is still to do (refused or
+  not sent). The amount of a finish is
   compared by value, as on the server: `--daily-budget 120.00` finishes a `step_20` that sets 120; another amount
   exits 4 (`budget_advisor_apply_unfinished_error`). A card that is `partial` or `applying` but names no apply of its
   campaign in `last_action` is not applied at all: exit 4, `unfinished_apply_unknown`, nothing sent, since the server
   would go on with an apply the user never saw. Read it again with `get` a minute later; `journal` lists the applies.
-  A move whose card does not carry the receiver's budget or the move's target is not applied either (exit 4,
-  `move_budgets_unknown`, nothing sent): the preview could not show the receiver's new budget.
 - Recommendation and action IDs are sent in lower case however they are typed, so a repeat goes to the same path with
   the same body as the first call.
 - At a terminal the command asks `Apply? [y/N]`, and after a `y` reads the card once more: an apply left unfinished,
-  or a card issued again, while the question waited stops it as above (exit 4, nothing sent). The window that stays
-  is the one between that read and the request; the service has no field for the apply a request means to finish, so
-  only a server-side check could close it.
+  or a card issued again, while the question waited stops it as above (exit 4, nothing sent).
+- The body names the unfinished apply the person confirmed: `expected_unfinished_action_id`, the `--resume` /
+  `--abandon` action, or null for a new apply or a card with none. The server checks it in the write's own
+  transaction, so another operator or agent who starts or finishes an apply between the read and the request gets
+  the request refused: exit 4, 409 `budget_advisor_unfinished_apply_changed_error`, nothing sent to Apple, the move
+  can still be finished. Read the card again with `get` and confirm what it shows.
 - Before the request the command prints to stderr the idempotency key it sends and the command that repeats this very
   request (`--idempotency-key <key> --yes`; every value quoted for the shell). After a lost answer (exit 5) run that
   command within ten minutes: the server answers it from the first call ("Already applied earlier — showing the
   stored result.") and writes nothing again. With `--idempotency-key`, a card closed since (`applied`, `dismissed`)
   does not stop the command, so the server can answer from that call. A live card is checked as above: when the lost
   call itself changed it (it left an apply unfinished, or went on to an apply of its own), the refusal prints the
-  command that goes on with the same key and the same body. Show it to the user: run, it gets the stored answer of
-  that call if the call reached the server, and otherwise does what the preview shows. The CLI cannot tell the two
-  apart, so it does not send such a repeat unasked.
+  command that finishes the apply on the card now, under a new key (its body names that apply, so it is not the body
+  the key was sent with). Show it to the user before running it.
 - An answer the command cannot read (cut short, from a proxy, or without a field the service always sends) exits 4
   with `malformed_response` in both the human view and `--json`, naming the first field that does not fit; for apply
   and dismiss it says that whether the change was made is unknown: read the recommendation with `get` before anything
@@ -654,8 +668,8 @@ Apply or dismiss on the day it is listed.
 most one of them. In a company that restricts organization access for any account the CLI cannot set either (set
 them from the dashboard there). Each has its own conditions; a refusal is `422 budget_advisor_rules_not_allowed_error`.
 
-- The preview names the insurance rule of the chosen campaign (CPA target or ROAS, the ladder's ceiling or no
-  ladder); show it to the user as printed.
+- The preview names each rule the apply creates as the service names it in Apple Ads automations (for example
+  `back to 100.00 if ROAS < 45.0%`, `+20% up to 140.00`) with its role and last day; show it to the user as printed.
 - `--insurance` creates, together with the raise, a rule that runs once on day 7 and sets the budget back when the
   campaign's 7-day ROAS is below 0.6 of the company's 7-day ROAS (the app's, for advice judged against the app), or,
   under a client CPA target, when its 7-day cost per install is above the target / 0.6 or it has no install; either
@@ -739,7 +753,7 @@ Every `asa` command is rate limited per company, not per token:
 | `keywords recommend` | 10/min; the background preparation it starts runs at most once per 15 min per app |
 | `change-history list` / `get` | 30/min, burst 5 per 10 s, one request in flight per company (`Retry-After: 5` on `cli_analytics_busy`), 50s server timeout (`504 cli_read_timeout`); an Apple 429 comes back as `429 cli_upstream_rate_limited` with Apple's `Retry-After`; an ad account the CLI cannot read (revoked token, org no longer linked, Apple 403/404) is `403 cli_ad_account_unreadable` |
 | autopilot reads (`keyword-autopilot list` / `get` / `decisions` / `status` / `eligibility` / `bulk-status`, `budget-autopilot status` / `fronts` / `decisions`) | 120/min, the same shared budget as the catalog reads |
-| budget advisor reads (`budget-advisor summary` / `list` / `get` / `journal`) | 120/min, the same shared budget as the catalog reads; `journal --followups` makes one more read per raise or move on the page |
+| budget advisor reads (`budget-advisor summary` / `list` / `get` / `journal`, and the preview `budget-advisor apply` reads before it asks) | 120/min, the same shared budget as the catalog reads; `journal --followups` makes one more read per raise or move on the page |
 | `budget-autopilot candidates` | 6/min, one call in flight per company (`429 cli_analytics_busy` with `Retry-After: 5`), cut at 50s (`504 cli_read_timeout`); the autopilot's own 45s limit answers `503` first |
 | `keyword-autopilot report` | 6/min, one report in flight per company (`429 cli_analytics_busy` with `Retry-After: 5`), cancelled after 50s (`504 cli_read_timeout`, `Retry-After: 5`) |
 | all writes | 20/min, the ten autopilot writes (`keyword-autopilot enroll` / `bulk-enroll` / `unenroll` / `update`, `budget-autopilot enroll` / `update` / `exclude` / `include` / `set-target` / `reset-target`) and the two advisor writes (`budget-advisor apply` / `dismiss`) included |

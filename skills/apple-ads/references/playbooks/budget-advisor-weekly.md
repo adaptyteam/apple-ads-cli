@@ -106,10 +106,10 @@ reasons. Never convert between the campaign's currency and USD.
   times the budget before (none after a raise of +40% or more). Offer insurance on every raise the user is
   unsure about. **Season return** sets the budget back at the end of a season window; offer it only when the
   advice was issued inside one. At most one of the two per apply; never on a move.
-- **An own amount for a move's donor.** The receiver gets the spend the donor frees, not the whole cut:
-  receiver now + max(min(S, donor now) - own amount, 0), rounded to the cent, where S is the `move` variant's
-  donor budget / 0.8. A donor at 80.00 with a variant of 64.00 and an own amount of 72.00 sends a receiver at
-  50.00 to 58.00. Name both budgets on the card, and check that the preview shows the same two.
+- **An own amount for a move's donor.** The receiver gets the spend the donor frees, not the whole cut, so
+  its new budget is not the donor's cut added to it. Never work it out yourself: preview the apply with
+  `--daily-budget` (below) and name both budgets as the preview prints them; a receiver that frees nothing
+  reads `stays at …`.
 - **Extra spend.** Add up the extra spend of the raises the user picks and compare it with the stated
   headroom before the first apply.
 - **Something else manages the budget** (`managed_by` is not empty: the budget autopilot, a CPP A/B test,
@@ -126,17 +126,21 @@ reasons. Never convert between the campaign's currency and USD.
 
 ## Apply and dismiss
 
-1. Read `get` right before the card. Name each campaign, its budget now and after, the rule set, and that
-   nothing else changes. Ask once.
-2. After the yes, run the `apply` command `get` printed, with the chosen rule flag and `--yes`. It carries
-   `--refreshed-at` (and `--resume` when it finishes an unfinished apply), so a card that changed since is
-   refused, not applied. For another step or an own amount, run the command with that change and without
-   `--yes`: the CLI prints the preview and the exact command that confirms it. Show it, ask again, run that.
+1. Read `get` right before the card, then run the `apply` command it printed, with the chosen step or own
+   amount and rule flag, without `--yes`. It changes nothing and exits 2 (`confirm_required`): it prints the
+   service's preview (each campaign's budget before and after, each rule the apply creates with its name and
+   last day) and the exact command that confirms it. Show the preview as printed, say that nothing else
+   changes, and ask once.
+2. After the yes, run that confirming command as printed. It carries `--refreshed-at` (and `--resume` when it
+   finishes an unfinished apply), so a card that changed since is refused, not applied. When the user changes
+   the step, the amount or the rule set, preview that change the same way and ask again.
 3. A dismissal follows the same steps with the reason in the user's words mapped to `disagree`, `no_budget`,
    `handled_elsewhere` or `other`, and a comment when it helps the next pass. It changes no budget and hides
    the advice for 14 days.
 4. A refusal (a 4xx of the service, or one the CLI finds on the card, exit 4) sends nothing: read the message,
-   show the new card it carries, ask again. One 4xx is not a refusal: `409 cli_idempotency_in_progress` means
+   show the new card it carries, ask again. A `409 budget_advisor_unfinished_apply_changed_error` means another
+   operator started or finished an apply on the card since the read: read `get` again and show what it shows.
+   One 4xx is not a refusal: `409 cli_idempotency_in_progress` means
    the first call with this key is still running and may change a budget. Never send a new apply for it: wait
    a minute, then run the repeat command the CLI printed before the request (the same key) once more, which
    gets the stored answer, or read `get` and the journal.
@@ -144,7 +148,7 @@ reasons. Never convert between the campaign's currency and USD.
    the donor of a move may already have its new budget. The server keeps no answer for a 5xx and releases the
    idempotency key, so repeating the command runs the apply again instead of replaying it. Never repeat it.
    Read `get` and `journal` first. An unfinished apply there: show which campaign changed and which did not,
-   and ask before finishing it with the `--resume` command `get` prints. The advice `applied` or `dismissed`:
+   and preview the finish with the `--resume` command `get` prints (without `--yes`) before asking. The advice `applied` or `dismissed`:
    report it. Still open with nothing changed: a new card and a new yes.
 6. **A lost answer** (exit 5: the network dropped or the call timed out with no answer) is not a no either.
    The server may have finished the call and stored its answer. Run the repeat command the CLI printed before
@@ -177,7 +181,7 @@ gets no results (`get` says "not counted"); never promise or wait for them.
   beta; the Adapty team switches it on per company. Say so, and offer the weekly check-in
   (`weekly-review.md`) instead. Never fall back to manual budget changes unasked.
 - **Never apply without the user's yes to that exact change,** and never build `--refreshed-at`, `--resume`
-  or `--abandon` yourself: they come from the read the user saw.
+  or `--abandon` yourself: they come from the commands the CLI printed for what the user saw.
 - **Never repeat a write after a 5xx.** Read `get` and the journal; only a lost answer (exit 5) is repeated,
   with the printed command and its key.
 
@@ -199,8 +203,9 @@ gets no results (`get` says "not counted"); never promise or wait for them.
   run, so a command built before it is refused. Read `get` again and ask again.
 - A decision made from last week's list: the advice may be gone or changed. Always decide from today's `get`.
 - Two people working the same company at once: the second apply or dismissal of a closed advice is refused,
-  but a card keeps its version when a move goes half done, so a dismissal sent right after another person's
-  apply started can end that half-done move. One operator per company at a time.
+  and so is one sent after the other person started or finished an apply on the card since the read (`409
+  budget_advisor_unfinished_apply_changed_error`). Read `get` again and ask again. One operator per company at
+  a time.
 - A 503 or 504 to an apply: see "Apply and dismiss", step 5.
 
 ## Related playbooks
