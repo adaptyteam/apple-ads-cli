@@ -11,10 +11,10 @@ time: ~25 min
 # Keyword autopilot launch
 
 Enroll the keywords the readiness pass cleared, each with the user's own target: a whole ad group or
-campaign in one call, a list of keywords in one call, or a single keyword. Enrolling hands the bid of a real keyword to the autopilot.
-In dry run it only logs decisions; in Live it can raise the bid step by step toward the cap, lower
-it, and pause the keyword in Apple Ads. Nothing here is deleted or undone, and a running enrollment
-operation cannot be cancelled.
+campaign in one call, a list of keywords in one call, or a single keyword. Enrolling hands the bid of
+a real keyword to the autopilot. In dry run it only logs decisions; in Live it can raise the bid step
+by step toward the cap, lower it, and pause the keyword in Apple Ads. Nothing here is deleted or
+undone, and a running enrollment operation cannot be cancelled.
 
 For Apple Ads terms (ad groups, bids, bid strategy, ad placements) see `../apple-ads-basics.md`.
 
@@ -108,17 +108,18 @@ cannot raise it. Unenrolled keywords do not count, but enrolling one again takes
   and compare it with the cap. Say in advance which case applies, with the numbers: "you already pay
   more per tap than the cap, so the first move will lower the bid to 95 % of the cap", or "your bid is
   above the cap but you pay less per tap than the cap, so the bid stays until that changes". Enrolling
-  itself changes nothing. In the first case offer: connect as it is, raise the target or set a cap of the
-  client's own (a single `enroll`, or a list), or leave this keyword out. Promise nothing beyond this rule.
+  itself changes nothing. In the first case offer: connect as it is, raise the target or set a cap of
+  the client's own (a single `enroll`, or a list), or leave this keyword out. Promise nothing beyond
+  this rule.
 - A cap limits raises while the keyword ramps and is tested; a keyword that proves itself may be bid
   above it.
 
 ## Proposal
 
 For an ad group, a campaign or a list, one block: its name (for a list, which keywords carry a cap or
-a target of their own), country, how many keywords it holds, the target and the currency, the company limit with free places, and which keywords will not fit. Then one row per
-keyword you can name (all of them in a single-keyword launch, the ones with a bid above the cap in a
-large set):
+a target of their own), country, how many keywords it holds, the target and the currency, the company
+limit with free places, and which keywords will not fit. Then one row per keyword you can name (all
+of them in a single-keyword launch, the ones with a bid above the cap in a large set):
 
 - keyword text and id, campaign, country;
 - current bid and status, with the currency;
@@ -134,11 +135,12 @@ large set):
   the user can set it by hand later (`bid-optimization.md`). Enrolling again restarts the test;
 - `requires_confirmation: true`.
 
-State how many keywords the confirmation covers: for an ad group, a campaign or a list, the whole scope. The
-agent does not name a batch size; the client chooses the scope. Start with one ad group, read the result,
-and only then take the next or the whole campaign. A group of single keywords stays small enough to read
-row by row. When the user has no keywords in mind, the group comes from `eligibility` ("When the user does
-not know which keywords" in `autopilot-readiness.md`): give the count and let the user choose all or a part.
+State how many keywords the confirmation covers: for an ad group, a campaign or a list, the
+whole scope. The agent does not name a batch size; the client chooses the scope. Start with one ad group,
+read the result, and only then take the next or the whole campaign. A group of single keywords stays
+small enough to read row by row. When the user has no keywords in mind, the group comes from
+`eligibility` ("When the user does not know which keywords" in `autopilot-readiness.md`): give the
+count and let the user choose all or a part.
 
 ## Execute and verify
 
@@ -151,8 +153,8 @@ not know which keywords" in `autopilot-readiness.md`): give the count and let th
    and `target_cpp` optional, no keyword twice). Take the cap and target of each item by the rules
    above and in "Choosing the target" of `autopilot-readiness.md`. `--country` and `--aggressiveness`
    apply to the whole list. Without such a wish the ad group stays the way. Use a fresh idempotency
-   key for every call. The writes share one budget (see "Request budgets" in the reference); if it runs out, wait
-   for the reset and do not loop.
+   key for every call. The writes share one budget (see "Request budgets" in the reference); if it
+   runs out, wait for the reset and do not loop.
 3. If the user runs the commands, omit `--yes`; the CLI prints the request and waits. Add `--yes`
    only on a command you run yourself after the explicit yes.
 4. The call starts a background operation and normally waits for its end. If it stops waiting, the
