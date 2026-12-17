@@ -69,12 +69,20 @@ for one keyword only where the app and country has no client target, still means
 enrolling again, because the CLI has no command to change them in place. Say plainly that this
 restarts the test.
 
+A keyword whose `economics_source` (in `get` and `list`) is `app_average` or `client` started from
+numbers that are not its country's own, and its stored cap does not correct itself. When such a
+keyword is reviewed, show the source and the cap, and offer the user a choice: keep it, or unenroll it
+and enroll it again with a cap of their own (and, when they know them, the install-to-trial and
+trial-to-paid shares for the country), which restarts the test. Ask for the numbers; never estimate
+them. `null` means the keyword was enrolled before this field existed: nothing to offer on that
+account.
+
 ## What each write does and when
 
-- A keyword write acts on one keyword per call (`enroll`, `unenroll`), or on a whole ad group or
-  campaign with `bulk-enroll` (read with `bulk-status`; it has no cancel). The keyword part acts at its
-  next scheduled run (several times a day, plus one daily run). Enrolling makes no Apple Ads call and
-  sets no starting bid; it continues from the Apple bid at that moment.
+- A keyword write acts on one keyword per call (`enroll`, `unenroll`), or on a whole ad group, a
+  campaign or a list of keywords with `bulk-enroll` (read with `bulk-status`; it has no cancel). The
+  keyword part acts at its next scheduled run (several times a day, plus one daily run). Enrolling
+  makes no Apple Ads call and sets no starting bid; it continues from the Apple bid at that moment.
 - The company limit is 50000 connected keywords by default. State the limit and the free places before
   `bulk-enroll`: when not everything fits, the places go to the keywords with the highest 28-day
   spend, and a keyword taken off still takes a place when enrolled again. Raising the limit is done on

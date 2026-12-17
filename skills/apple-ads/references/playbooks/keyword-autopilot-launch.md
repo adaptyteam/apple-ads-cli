@@ -3,7 +3,7 @@ title: Keyword autopilot launch
 intent: user wants specific keywords put on Adapty's keyword autopilot
 kind: procedural
 risk: writes-money
-requires: { cli: ">=0.34.0", subscription: true }
+requires: { cli: ">=0.51.0", subscription: true }
 uses: [asa keywords list, asa keyword-autopilot status, asa keyword-autopilot update, asa keyword-autopilot list, asa keyword-autopilot get, asa keyword-autopilot enroll, asa keyword-autopilot bulk-enroll, asa keyword-autopilot bulk-status, asa metrics, asa keyword-autopilot decisions, asa orgs list, asa budget-autopilot candidates, asa keyword-autopilot eligibility]
 time: ~25 min
 ---
@@ -11,10 +11,10 @@ time: ~25 min
 # Keyword autopilot launch
 
 Enroll the keywords the readiness pass cleared, each with the user's own target: a whole ad group or
-campaign in one call, or a single keyword. Enrolling hands the bid of a real keyword to the autopilot.
-In dry run it only logs decisions; in Live it can raise the bid step by step toward the cap, lower
-it, and pause the keyword in Apple Ads. Nothing here is deleted or undone, and a running enrollment
-operation cannot be cancelled.
+campaign in one call, a list of keywords in one call, or a single keyword. Enrolling hands the bid of
+a real keyword to the autopilot. In dry run it only logs decisions; in Live it can raise the bid step
+by step toward the cap, lower it, and pause the keyword in Apple Ads. Nothing here is deleted or
+undone, and a running enrollment operation cannot be cancelled.
 
 For Apple Ads terms (ad groups, bids, bid strategy, ad placements) see `../apple-ads-basics.md`.
 
@@ -34,14 +34,22 @@ For Apple Ads terms (ad groups, bids, bid strategy, ad placements) see `../apple
 ## Required inputs
 
 - the scope: the ad group or the campaign to connect (its UUID, as the campaign and ad group lists
-  print it), or, for single keywords, each keyword's id from `asa keywords list` (the targeting
-  keyword id, not an autopilot id), with text, campaign, country, current bid and status;
+  print it), or, for single keywords and for a list, each keyword's id from `asa keywords list` (the
+  targeting keyword id, not an autopilot id), with text, campaign, country, current bid and status;
 - the target cost per paying user for each keyword, in the currency of the Apple Ads account, and
   that currency named (read it from `asa orgs list`); the target is the user's own number, or the one
   offered from `asa budget-autopilot candidates` and confirmed by the user ("Choosing the target" in
   `autopilot-readiness.md`); never a number of yours;
-- optionally a bid cap, also the user's number, in the same currency; only a single `enroll` takes a
-  cap, the ad group and campaign call always uses the cap the autopilot computes;
+- optionally a bid cap, also the user's number, in the same currency; a single `enroll` and each
+  keyword of a list take one, the ad group and campaign call always uses the cap the autopilot
+  computes, as does a listed keyword without a cap, but only for a keyword whose country has data of
+  its own (see "Bid and cap"). A listed keyword may also carry a target of its own; one without it
+  takes the target of the call;
+- for a keyword on `economics_source` `app_average` (see "Bid and cap"): the user's cap is required;
+  the share of installs that start a trial and the share of trials that become paid in that country
+  are optional, only when the user wants their own numbers in place of the app average;
+- for a keyword that `eligibility` refuses as `economics_unavailable`: both shares and the cap are
+  required, all three the user's own numbers; without the shares it cannot be enrolled;
 - the user's answer on who owns bids and statuses of these keywords, and on rule-based automations
   that touch the same ad groups;
 - for a keyword that is not active in an enabled campaign: the user's explicit acceptance that it is
@@ -96,6 +104,21 @@ cannot raise it. Unenrolled keywords do not count, but enrolling one again takes
 - Read the cap the autopilot would compute before enrolling: `asa keyword-autopilot eligibility` with
   the target returns `default_cap` per keyword. Show it in the proposal. A different cap is only the
   user's number. `eligible: true` is not a guarantee: enrollment also checks write access.
+- `eligibility` also tells which data each keyword would stand on (`economics_source`). `country`: the
+  country's own Adapty data, and the cap is computed when none is sent. `app_average`: the country has
+  too little data of its own, so the numbers are the app's average over all countries, reduced by a
+  safety factor, and the bid cap is the user's decision, because the computed cap is fixed at
+  enrollment and does not correct itself. Show the keyword, say why, show `default_cap` as the
+  recommended cap, get the user's number, and enroll with it (`--cap`). Without a cap the enrollment is
+  refused (`enrollment_cap_required_error`) or the keyword is skipped (`cap_required`). Never choose the
+  cap for the user.
+- The user's own conversions: when the user knows the install-to-trial and trial-to-paid shares for the
+  country from another source, or when `eligibility` still answers `economics_unavailable`, `enroll`
+  (or `bulk-enroll` with a list) takes the pair `--cr2-prior` (installs that start a trial) and
+  `--cr3-country` (trials that become paid), each above 0 and up to 1, plus `--cap`. The keyword then
+  stands on `client` and Adapty's own numbers are not read. Ask the user for both shares and the cap;
+  never estimate or invent them. In a list the pair applies to every keyword of the call; an ad group
+  or a campaign call refuses it.
 - A new keyword gets a suggested start bid from the same call: `suggested_start_bid`, 55 % of
   `default_cap`. It is a hint only: enrolling writes no bid and sends nothing to Apple Ads. If the client
   wants it, it is a separate bid change with its own yes, through a normal keyword update. A keyword
@@ -106,22 +129,24 @@ cannot raise it. Unenrolled keywords do not count, but enrolling one again takes
   and compare it with the cap. Say in advance which case applies, with the numbers: "you already pay
   more per tap than the cap, so the first move will lower the bid to 95 % of the cap", or "your bid is
   above the cap but you pay less per tap than the cap, so the bid stays until that changes". Enrolling
-  itself changes nothing. In the first case offer: connect as it is, raise the target or set a cap of the
-  client's own (a single `enroll`), or leave this keyword out. Promise nothing beyond this rule.
+  itself changes nothing. In the first case offer: connect as it is, raise the target or set a cap of
+  the client's own (a single `enroll`, or a list), or leave this keyword out. Promise nothing beyond
+  this rule.
 - A cap limits raises while the keyword ramps and is tested; a keyword that proves itself may be bid
   above it.
 
 ## Proposal
 
-For an ad group or a campaign, one block: its name, country, how many keywords it holds, the target
-and the currency, the company limit with free places, and which keywords will not fit. Then one row per
-keyword you can name (all of them in a single-keyword launch, the ones with a bid above the cap in a
-large set):
+For an ad group, a campaign or a list, one block: its name (for a list, which keywords carry a cap or
+a target of their own), country, how many keywords it holds, the target and the currency, the company
+limit with free places, and which keywords will not fit. Then one row per keyword you can name (all
+of them in a single-keyword launch, the ones with a bid above the cap in a large set):
 
 - keyword text and id, campaign, country;
 - current bid and status, with the currency;
 - the user's target (own or confirmed), and the cap: the user's if they gave one, otherwise
-  `default_cap` from `eligibility`, with the currency;
+  `default_cap` from `eligibility`, with the currency (a keyword on `app_average` or `client` has no
+  such default: it needs the user's cap, and the row says which data it stands on);
 - what happens next: it starts at `ramp`, no Apple call is made at enrollment, the first decisions
   come at a later run (logged only in dry run, sent to Apple Ads in Live); if the keyword is not active in an enabled campaign it waits as
   `awaiting_activation` and nothing is managed until it is activated in Apple Ads;
@@ -132,19 +157,28 @@ large set):
   the user can set it by hand later (`bid-optimization.md`). Enrolling again restarts the test;
 - `requires_confirmation: true`.
 
-State how many keywords the confirmation covers: for an ad group or a campaign, the whole scope. The
-agent does not name a batch size; the client chooses the scope. Start with one ad group, read the result,
-and only then take the next or the whole campaign. A group of single keywords stays small enough to read
-row by row. When the user has no keywords in mind, the group comes from `eligibility` ("When the user does
-not know which keywords" in `autopilot-readiness.md`): give the count and let the user choose all or a part.
+State how many keywords the confirmation covers: for an ad group, a campaign or a list, the
+whole scope. The agent does not name a batch size; the client chooses the scope. Start with one ad group,
+read the result, and only then take the next or the whole campaign. A group of single keywords stays
+small enough to read row by row. When the user has no keywords in mind, the group comes from
+`eligibility` ("When the user does not know which keywords" in `autopilot-readiness.md`): give the
+count and let the user choose all or a part.
 
 ## Execute and verify
 
 1. Get an explicit yes for exactly this scope (or these keywords), the targets and the caps.
 2. An ad group or a campaign goes in one call with `asa keyword-autopilot bulk-enroll`, never keyword
-   by keyword. One keyword goes through the single `enroll`. Use a fresh idempotency key for every
-   call. The writes share one budget (see "Request budgets" in the reference); if it runs out, wait
-   for the reset and do not loop.
+   by keyword. One keyword goes through the single `enroll`. When the user wants their own cap or
+   target for particular keywords, send a list instead: `asa keyword-autopilot bulk-enroll
+   --keywords-file <file> --target-cpp <n>` (`-` reads stdin), a JSON array of 1 to 200 items
+   `{"targeting_keyword_internal_id": "<uuid>", "cap": "<amount>", "target_cpp": "<amount>"}` (`cap`
+   and `target_cpp` optional, no keyword twice). Take the cap and target of each item by the rules
+   above and in "Choosing the target" of `autopilot-readiness.md`. `--country` and `--aggressiveness`
+   apply to the whole list. Without such a wish the ad group stays the way. An ad group or campaign
+   call skips keywords of countries without data of their own as `cap_required`: enroll them
+   afterwards with a list that carries a cap per keyword. In a list, a keyword without a cap is
+   enrolled only when it stands on its own country data. Use a fresh idempotency key for every call. The writes share one budget (see "Request budgets" in the reference); if it
+   runs out, wait for the reset and do not loop.
 3. If the user runs the commands, omit `--yes`; the CLI prints the request and waits. Add `--yes`
    only on a command you run yourself after the explicit yes.
 4. The call starts a background operation and normally waits for its end. If it stops waiting, the
@@ -172,11 +206,12 @@ they can do, and what fits instead:
 | `company_limit_reached` | The company's places are full (the printed limit and connected count) | Free places by taking keywords off, or ask Adapty to raise the company limit; in a large set the keywords with the highest spend already took the places |
 | `country_required` | The campaign has no country, so the country is unknown | Name the country; it applies to every keyword of the call |
 | `app_not_linked` | The app is not linked to Adapty data | Check that the app is connected in Adapty; nothing bypasses this |
-| `economics_unavailable` | Too little data for this country: fewer than 50 installs of the app in the country over the last 180 days as counted by Adapty (all sources, not only Apple Ads), or no funnel data | Take countries where data exists; a target or cap does not help |
+| `economics_unavailable` | Neither the country nor the app as a whole has enough data: fewer than 50 installs in the country over the last 180 days as counted by Adapty (all sources, not only Apple Ads), or no funnel data, and the app's average over all countries is not usable either | Take countries where data exists, or enroll with the user's own install-to-trial and trial-to-paid shares and a cap (see "Bid and cap") |
+| `cap_required` (`bulk-enroll` only) | The keyword's country has too little data of its own (or the user's pair of shares is given) and the keyword has no cap of its own | Send a list with a cap per keyword, the user's numbers; a single `enroll` without a cap answers `enrollment_cap_required_error` |
 | `autopilot_disabled` | The keyword part is switched off for the company | Switching on is a separate write with its own yes |
 | `already_enrolled` | The keyword is already connected | Nothing; changes go through `autopilot-tuning.md` |
-| `paused_in_apple` (ad group or campaign call only) | The keyword is paused in Apple Ads, so it was left out | Activate it in Apple Ads if wanted, then connect it |
-| `not_found` | The keyword is unknown, deleted, not theirs, or too new to have synced | Check the id; if the keyword is new, retry later with a fresh key |
+| `paused_in_apple` (`bulk-enroll` only) | The keyword is paused in Apple Ads, so it was left out | Activate it in Apple Ads if wanted, then connect it |
+| `not_found` | The keyword is unknown, deleted, not theirs, or too new to have synced; a wrong id in a list is counted here, not refused | Check the id; if the keyword is new, retry later with a fresh key |
 
 Other answers: 409 means already enrolled (do not enroll twice); 403 means no write access to the
 campaign's organization; 429 means the request budget is out: wait for `Retry-After`, never loop.
@@ -218,7 +253,7 @@ every number.
 Ad group "Generic US", campaign C-4, 120 keywords. Target 19.00 <currency> per paying user (the user's
 number, or the offered one they confirmed). Company limit 50000, 49940 connected, 60 places free: the 60
 keywords with the highest 28-day spend go in, 60 are skipped for the limit. Caps are computed per keyword
-(`default_cap`); start bid hint 55 % of the cap. Keyword "scan pdf": bid 1.90, cap 1.40, recent cost per tap 1.60: you already pay more per tap than
+(`default_cap`; a keyword on `app_average` needs the user's cap); start bid hint 55 % of the cap. Keyword "scan pdf": bid 1.90, cap 1.40, recent cost per tap 1.60: you already pay more per tap than
 the cap, so the first move will lower the bid to 1.33 (95 % of the cap). Next: ramp, no Apple call now, first changes at a later run.
 Mode: dry run, nothing reaches Apple Ads. In Live: bid changes toward the cap, later cuts, a pause.
 No cancel once the call is made. Way back: unenroll leaves the bid where the autopilot put it; restore

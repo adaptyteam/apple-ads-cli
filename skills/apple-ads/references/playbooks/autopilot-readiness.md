@@ -94,7 +94,12 @@ Offer the existing active keywords, checked, as one group. Add no new keywords.
    only and enrolls nothing.
 3. Propose the eligible ones as one group: the count, then each keyword with its match type,
    `default_cap` and `suggested_start_bid`. Both are in the account currency. The suggested start bid
-   is 55 % of the cap and is only a hint: enrolling writes no bid.
+   is 55 % of the cap and is only a hint: enrolling writes no bid. Each eligible keyword also carries
+   `economics_source`, the data it would stand on: `country` (the country's own data) or
+   `app_average` (the country has too little data of its own, so the numbers are the app's average
+   over all countries, reduced by a safety factor). Name the `app_average` keywords as a separate
+   group: their bid cap is the user's decision, and `default_cap` is only the recommended value
+   (`keyword-autopilot-launch.md`).
 4. List the keywords that are not eligible, each with its `reason`, in the words of "Campaign checks
    before enrollment".
 5. Name the company limit before the user confirms: 50000 connected keywords by default, which
@@ -371,8 +376,12 @@ Say them in these words, not as field names:
 
 - Keywords and budgets: the app must be linked to Adapty, and the country needs at least 50 installs
   of the app over the last 180 days, counted by Adapty from all sources, not only Apple Ads, with a
-  funnel that is not empty (installs, trials, payments). Fewer than 50: the keyword is refused
-  because there is no economics for the country, and the budget of that country is not managed.
+  funnel that is not empty (installs, trials, payments). Fewer than 50: the budget of that country is
+  not managed. A keyword of such a country is still eligible when the app as a whole has enough data:
+  it stands on `app_average` and needs the user's cap. Only when the app's average is not usable
+  either is the keyword refused as `economics_unavailable`; then the user's own install-to-trial and
+  trial-to-paid shares for the country, plus a cap, can still enroll it
+  (`keyword-autopilot-launch.md`).
 - Budgets only: at least 30 paying users in the country over the same 180 days.
 - Budgets: the campaign needs a daily budget and spend in one country over the last 28 days.
 - A row of `candidates` without an estimate says why in `target_cpp_reason`: `economics_unavailable`,
@@ -476,7 +485,9 @@ enough ago for payments to have arrived; a young window overstates it (the matur
 
 The bid cap: `asa keyword-autopilot eligibility` with the target returns `default_cap` per keyword,
 the cap the autopilot would compute. Show it in the proposal. A different cap is the user's own
-number. The cap limits the autopilot's raises while a keyword ramps up and is tested; a keyword
+number. For a keyword on `app_average` (see `economics_source`) the cap is always the user's
+decision: show `default_cap` as the recommended cap, say why (the country has too little data of its
+own), and take the user's number; never choose it for them. The cap limits the autopilot's raises while a keyword ramps up and is tested; a keyword
 that proves itself may later be bid above it.
 
 A bid above the cap: enrolling changes nothing. The autopilot cuts a bid only when the price actually

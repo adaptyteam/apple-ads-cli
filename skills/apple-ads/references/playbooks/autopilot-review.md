@@ -82,6 +82,14 @@ Cheapest calls first; limits are in "Request budgets" of the reference.
 | `paused` | Really paused in Apple Ads by the autopilot in Live, or paused by hand | Read `paused_code`, below; it never resumes by itself |
 | `human_review` | Apple refused a change; frozen until a person acts | Tell the user; the fix is in `autopilot-tuning.md` |
 
+`list` and `get` also show `economics_source`, the data the keyword started from. `country` is the
+country's own data. `app_average` (the app's average over all countries, reduced by a safety factor)
+and `client` (shares the user gave at enrollment) are not the country's own numbers, and the cap
+stored then does not correct itself: when such a keyword looks wrong (a `no_auction`, `no_volume` or
+weak-proxy pause, a bid pinned at the cap), name the source next to the finding and hand over to
+`autopilot-tuning.md`, where the user may unenroll it and enroll it again with a cap of their own.
+`null` means the keyword was enrolled before this field existed. Propose no cap or shares yourself.
+
 A bid above the cap is not a finding by itself: it is not cut at enrollment. Later cuts follow the
 autopilot's normal rules (a spend spike, a borderline test result, a worse cost per paying user), and
 while the keyword is tested a cut can also follow from taps costing more than the cap.
