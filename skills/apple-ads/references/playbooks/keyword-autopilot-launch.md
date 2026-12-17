@@ -3,7 +3,7 @@ title: Keyword autopilot launch
 intent: user wants specific keywords put on Adapty's keyword autopilot
 kind: procedural
 risk: writes-money
-requires: { cli: ">=0.34.0", subscription: true }
+requires: { cli: ">=0.51.0", subscription: true }
 uses: [asa keywords list, asa keyword-autopilot status, asa keyword-autopilot update, asa keyword-autopilot list, asa keyword-autopilot get, asa keyword-autopilot enroll, asa keyword-autopilot bulk-enroll, asa keyword-autopilot bulk-status, asa metrics, asa keyword-autopilot decisions, asa orgs list, asa budget-autopilot candidates, asa keyword-autopilot eligibility]
 time: ~25 min
 ---
