@@ -91,8 +91,9 @@ per paying user over the last 28 mature days) next to it.
 
 ## Not connected
 
-If `status` returns `enrolled: false`, the company is not connected, and `update` stops with an error
-(`set-target` is refused too). Connect it with `asa budget-autopilot enroll`, after the "Before
+If `status` returns `enrolled: false`, the company is not connected, and `update` stops with an error.
+`set-target` and `reset-target` still work while the company has a keyword enrolled in the keyword
+autopilot, and connect nothing; with neither they are refused with a 404. Connect it with `asa budget-autopilot enroll`, after the "Before
 connecting" checks and the user's confirmation: one write, always dry
 run, on. If the company is already connected it changes nothing, also when it is off or in Live, and
 says so. Read `status` back; campaigns are picked at the next weekly run. Going Live stays a separate
